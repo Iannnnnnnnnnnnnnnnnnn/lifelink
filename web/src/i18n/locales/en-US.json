@@ -170,11 +170,6 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar"
   },
-  "theme": {
-    "title": "Appearance",
-    "colorful": "Color",
-    "minimal": "Mono"
-  },
   "notification": {
     "title": "Notifications",
     "unread": "Unread",

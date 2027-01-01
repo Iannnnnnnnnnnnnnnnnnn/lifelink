@@ -7,7 +7,7 @@ import type { InputRef, MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { PixelHeart, ThemeSwitcher, Wordmark } from './Scene';
+import { PixelHeart, Wordmark } from './Scene';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SiteFooter } from './SiteFooter';
 import { BackgroundLayer } from './background/BackgroundLayer';
@@ -166,9 +166,13 @@ export function AppLayout() {
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchRelationshipThemeStatus();
-    }
+    if (!isAuthenticated) return;
+    fetchRelationshipThemeStatus();
+    const refreshOnReturn = () => {
+      if (document.visibilityState === 'visible') fetchRelationshipThemeStatus();
+    };
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    return () => document.removeEventListener('visibilitychange', refreshOnReturn);
   }, [fetchRelationshipThemeStatus, isAuthenticated]);
 
   useEffect(() => {
@@ -333,7 +337,6 @@ export function AppLayout() {
                 onChange={(e) => setSearchKeyword(e.target.value)}
                 onPressEnter={() => handleGlobalSearch(searchKeyword)} />
             )}
-            <ThemeSwitcher />
             <Badge count={notificationUnreadCount} size="small" overflowCount={99}>
               <Button className="header-icon-button" type="text" icon={<BellOutlined />}
                 aria-label={t('notification.title')} onClick={() => setNotificationOpen(true)} />

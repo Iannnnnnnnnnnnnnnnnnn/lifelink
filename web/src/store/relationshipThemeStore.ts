@@ -11,7 +11,9 @@ interface RelationshipThemeState {
   resetRelationshipThemeStatus: () => void;
 }
 
-export const useRelationshipThemeStore = create<RelationshipThemeState>((set) => ({
+let relationshipRequest = 0;
+
+export const useRelationshipThemeStore = create<RelationshipThemeState>((set, get) => ({
   relationships: [],
   loadFailed: false,
   hasCoupleRelationship: false,
@@ -19,18 +21,16 @@ export const useRelationshipThemeStore = create<RelationshipThemeState>((set) =>
   fetchRelationshipThemeStatus: async () => {
     const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (!token) {
-      set({
-        relationships: [],
-        loadFailed: false,
-        hasCoupleRelationship: false,
-        relationshipThemeLoaded: false,
-      });
+      get().resetRelationshipThemeStatus();
       return;
     }
 
+    // A refresh after joining or leaving a space supersedes any older response.
+    const request = ++relationshipRequest;
+    const isCurrent = () => request === relationshipRequest && token === localStorage.getItem(TOKEN_STORAGE_KEY);
     try {
       const response = await getRelationships();
-      if (token !== localStorage.getItem(TOKEN_STORAGE_KEY)) return;
+      if (!isCurrent()) return;
       const hasActiveCouple = response.data.data.some((item) => item.type === 'COUPLE' && item.status === 'ACTIVE');
       set({
         relationships: response.data.data,
@@ -39,7 +39,7 @@ export const useRelationshipThemeStore = create<RelationshipThemeState>((set) =>
         relationshipThemeLoaded: true,
       });
     } catch (error) {
-      if (token !== localStorage.getItem(TOKEN_STORAGE_KEY)) return;
+      if (!isCurrent()) return;
       console.warn('Failed to load relationship theme status.', error);
       set({
         loadFailed: true,
@@ -48,6 +48,7 @@ export const useRelationshipThemeStore = create<RelationshipThemeState>((set) =>
     }
   },
   resetRelationshipThemeStatus: () => {
+    relationshipRequest++;
     set({
       relationships: [],
       loadFailed: false,

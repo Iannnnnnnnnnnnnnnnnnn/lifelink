@@ -12,7 +12,6 @@ import { Button, Card, Col, Form, Input, Modal, Row, Space, Tag, Typography, mes
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ThemeSwitcher } from '../../components/Scene';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { changePassword, updateCurrentUser } from '../../api/user';
 import { BackgroundSettingsPanel } from '../../components/background/BackgroundSettingsPanel';
@@ -255,7 +254,6 @@ export function ProfilePage() {
       </Row>
 
       <div id="settings" className="profile-settings">
-        <Card><div className="profile-theme"><strong>{t('theme.title')}</strong><ThemeSwitcher /></div></Card>
         <BackgroundSettingsPanel />
       </div>
 

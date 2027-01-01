@@ -184,8 +184,6 @@
   .app-sidebar .sidebar-footer .language-switcher { width: 94px; }
   .app-sidebar .language-switcher .ant-select-prefix { display: none; }
   .global-search.ant-input-affix-wrapper { width: 145px; }
-  .app-header .theme-switcher button span { display: none; }
-  .app-header .theme-switcher button { padding: 0 7px; }
   .user-chip .anticon { display: none; }
   .app-header { padding-inline: 12px; gap: 6px; }
   .header-actions { gap: 5px; }

@@ -1,14 +1,14 @@
-.login-page { min-height: 100vh; background: #3b315f; overflow: hidden; padding-bottom: 80rpx; }
+.login-page { min-height: 100vh; background: var(--night); overflow: hidden; padding-bottom: 80rpx; }
 .login-scene { display: block; width: 1280rpx; height: 720rpx; margin-left: -130rpx; }
 .login-card {
   position: relative;
   margin: -34rpx 36rpx 0;
   padding: 52rpx 46rpx 64rpx;
   text-align: center;
-  background: #fff8e9;
-  border: 5rpx solid #332943;
-  box-shadow: 0 9rpx #241d30;
+  background: var(--paper);
+  border: 5rpx solid var(--text);
+  box-shadow: 0 9rpx var(--text);
 }
-.login-logo { display: block; font-size: 62rpx; font-weight: 900; color: #332943; text-shadow: 0 4rpx #ff9879; }
-.login-slogan { display: block; margin-top: 14rpx; font-size: 29rpx; color: #736578; }
+.login-logo { display: block; font-size: 62rpx; font-weight: 900; color: var(--text); text-shadow: 0 4rpx var(--peach); }
+.login-slogan { display: block; margin-top: 14rpx; font-size: 29rpx; color: var(--muted); }
 .login-button { margin-top: 54rpx; }

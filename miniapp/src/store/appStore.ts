@@ -1,14 +1,9 @@
-import Taro from '@tarojs/taro';
 import { create } from 'zustand';
 import { getUnreadCount } from '../api/notification';
 import { getRelationships, type RelationshipSummary } from '../api/relationship';
-
-export type Theme = 'auto' | 'colorful' | 'grayscale';
-const storedTheme = Taro.getStorageSync('lifelink_theme');
+import { useAuthStore } from './authStore';
 
 interface AppState {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
   selectedRelationshipId?: number;
   unreadNotificationCount: number;
   hasCoupleRelationship: boolean;
@@ -19,12 +14,9 @@ interface AppState {
   resetAppState: () => void;
 }
 
-export const useAppStore = create<AppState>((set) => ({
-  theme: storedTheme === 'colorful' || storedTheme === 'grayscale' ? storedTheme : 'auto',
-  setTheme: (theme) => {
-    set({ theme });
-    Taro.setStorageSync('lifelink_theme', theme);
-  },
+let relationshipRequest = 0;
+
+export const useAppStore = create<AppState>((set, get) => ({
   selectedRelationshipId: undefined,
   unreadNotificationCount: 0,
   hasCoupleRelationship: false,
@@ -35,7 +27,10 @@ export const useAppStore = create<AppState>((set) => ({
     set({ unreadNotificationCount: result.count || 0 });
   },
   refreshRelationshipsAndTheme: async () => {
+    if (!useAuthStore.getState().token) return [];
+    const request = ++relationshipRequest;
     const relationships = await getRelationships();
+    if (request !== relationshipRequest) return get().relationships;
     const hasCoupleRelationship = relationships.some(
       (item) => item.type === 'COUPLE' && item.status === 'ACTIVE'
     );
@@ -46,6 +41,7 @@ export const useAppStore = create<AppState>((set) => ({
     return relationships;
   },
   resetAppState: () => {
+    relationshipRequest++;
     set({
       selectedRelationshipId: undefined,
       unreadNotificationCount: 0,
@@ -54,3 +50,8 @@ export const useAppStore = create<AppState>((set) => ({
     });
   }
 }));
+
+// A session can also end through a 401 response, outside the profile page.
+useAuthStore.subscribe((state, previous) => {
+  if (state.token !== previous.token) useAppStore.getState().resetAppState();
+});

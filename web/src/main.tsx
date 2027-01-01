@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useSyncExternalStore } from 'react';
-import { useThemeStore } from './store/themeStore';
+import { useRelationshipThemeStore } from './store/relationshipThemeStore';
 import ReactDOM from 'react-dom/client';
 import { ConfigProvider } from 'antd';
 import enUS from 'antd/locale/en_US';
@@ -45,7 +45,7 @@ function AppProviders() {
   const reduceMotion = useSyncExternalStore(subscribeMotion, () => reducedMotion.matches);
   const { i18n } = useTranslation();
   const isEnglish = i18n.resolvedLanguage === 'en-US';
-  const grayscale = useThemeStore((state) => state.preference === 'minimal');
+  const grayscale = useRelationshipThemeStore((state) => !state.hasCoupleRelationship);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.lang = isEnglish ? 'en' : 'zh-CN';

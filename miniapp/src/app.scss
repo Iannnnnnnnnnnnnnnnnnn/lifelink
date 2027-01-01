@@ -1,4 +1,4 @@
-page, .theme-colorful {
+.theme-colorful {
   --paper: #fffefa;
   --backdrop: #fcf7f0;
   --text: #332943;
@@ -10,12 +10,8 @@ page, .theme-colorful {
   --glow: #ffdb8e;
   --peach: #ff816c;
   --shade: #cf5751;
-  min-height: 100vh;
-  background: var(--backdrop);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
 }
-.theme-grayscale {
+page, .theme-grayscale {
   --paper: #fff;
   --backdrop: #efeff0;
   --text: #26272b;
@@ -27,6 +23,9 @@ page, .theme-colorful {
   --glow: #efefef;
   --peach: #d6d6d8;
   --shade: #9a9b9d;
+}
+page, .theme-grayscale, .theme-colorful {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
   min-height: 100vh;
   background: var(--backdrop);
   color: var(--text);

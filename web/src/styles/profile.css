@@ -170,8 +170,6 @@
 }
 
 .profile-settings { display: grid; gap: 16px; scroll-margin-top: 18px; }
-.profile-theme { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.profile-theme strong { font-size: 17px; }
 
 .profile-password-form {
   margin-top: 4px;

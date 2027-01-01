@@ -24,17 +24,13 @@
   padding: 26px 3.6vw 12px;
 }
 
-.auth-toolbar .theme-switcher,
 .auth-toolbar .language-switcher .ant-select-selector {
   background: color-mix(in srgb, var(--ll-ink) 60%, transparent);
   border-color: #ffffff66;
   backdrop-filter: blur(12px);
   border-radius: 10px;
 }
-.auth-toolbar .theme-switcher button:not([aria-pressed="true"]),
 .auth-toolbar .language-switcher :is(.ant-select-selector, .ant-select-arrow, .ant-select-prefix, .anticon-global) { color: white; }
-.auth-toolbar .theme-switcher button[aria-pressed="false"]:hover { background: #ffffff26; }
-.auth-toolbar button:focus-visible { outline-color: white; }
 
 .auth-content {
   display: grid;
@@ -194,7 +190,6 @@
   .auth-page .sunset { position: absolute; height: clamp(320px, 44dvh, 425px); background-position: 15% 100%; }
   .auth-page { background: var(--ll-night); }
   .auth-toolbar { padding: 14px 16px; gap: 8px; }
-  .auth-toolbar .theme-switcher button { padding: 0 7px; }
   .auth-content, .auth-register .auth-content {
     display: flex;
     flex-direction: column;

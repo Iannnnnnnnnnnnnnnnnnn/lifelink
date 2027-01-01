@@ -4,9 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useAppStore } from '../store/appStore';
 
 export function PageShell({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const scenic = useAppStore((state) =>
-    state.theme === 'auto' ? state.hasCoupleRelationship : state.theme === 'colorful'
-  );
+  const scenic = useAppStore((state) => state.hasCoupleRelationship);
 
   useEffect(() => {
     const backgroundColor = scenic ? '#fcf7f0' : '#efeff0';

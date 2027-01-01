@@ -13,14 +13,14 @@ export default defineAppConfig({
   ],
   window: {
     backgroundTextStyle: 'light',
-    navigationBarBackgroundColor: '#fcf7f0',
+    navigationBarBackgroundColor: '#efeff0',
     navigationBarTitleText: 'LifeLink',
     navigationBarTextStyle: 'black',
-    backgroundColor: '#fcf7f0'
+    backgroundColor: '#efeff0'
   },
   tabBar: {
-    color: '#6b7280',
-    selectedColor: '#b63d48',
+    color: '#606167',
+    selectedColor: '#26272b',
     backgroundColor: '#ffffff',
     borderStyle: 'white',
     list: [

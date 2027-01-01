@@ -3,6 +3,7 @@ import { Button, Image, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useState } from 'react';
 import { wechatLogin } from '../../api/auth';
+import { PageShell } from '../../components/PageShell';
 import { useAppStore } from '../../store/appStore';
 import { useAuthStore } from '../../store/authStore';
 import { redirectHomeIfLoggedIn } from '../../utils/auth';
@@ -40,8 +41,8 @@ export default function LoginPage() {
   }
 
   return (
-    <View className="login-page">
-      <Image className="login-scene" src={sunset} mode="aspectFill" />
+    <PageShell className="login-page">
+      <Image className="login-scene scene-image" src={sunset} mode="aspectFill" />
       <View className="login-card card">
         <Text className="login-logo">LifeLink</Text>
         <Text className="login-slogan">记录我们生活的每一帧</Text>
@@ -49,6 +50,6 @@ export default function LoginPage() {
           微信登录
         </Button>
       </View>
-    </View>
+    </PageShell>
   );
 }
