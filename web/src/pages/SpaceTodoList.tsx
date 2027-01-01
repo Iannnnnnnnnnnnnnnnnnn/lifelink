@@ -170,6 +170,14 @@ export function SpaceTodoList() {
   }, [relationshipId, status, activeKeyword]);
 
   useEffect(() => {
+    if (searchParams.get('create') !== '1') return;
+    openCreate();
+    const next = new URLSearchParams(searchParams);
+    next.delete('create');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
     setKeyword(activeKeyword);
   }, [activeKeyword]);
 
@@ -181,7 +189,7 @@ export function SpaceTodoList() {
           <Typography.Title level={2}>{t('todo.title')}</Typography.Title>
           <Typography.Text type="secondary">{t('todo.subtitle')}</Typography.Text>
         </div>
-        <Space wrap className="filter-actions">
+        <Space wrap className="filter-actions todo-toolbar">
           <Select
             value={status}
             className="todo-status-filter"
@@ -233,6 +241,7 @@ export function SpaceTodoList() {
               <List.Item.Meta
                 avatar={
                   <Checkbox
+                    aria-label={todo.title}
                     checked={todo.status === 'DONE'}
                     disabled={togglingIds.includes(todo.id)}
                     onClick={(event) => event.stopPropagation()}
@@ -245,16 +254,15 @@ export function SpaceTodoList() {
                       {todo.title}
                     </Typography.Text>
                     <Tag color={getTodoPriorityColor(todo.priority)}>{getTodoPriorityLabel(t, todo.priority)}</Tag>
-                    <Tag color={getTodoStatusColor(todo.status)}>{getTodoStatusLabel(t, todo.status)}</Tag>
+                    {todo.status === 'DONE' && <Tag color={getTodoStatusColor(todo.status)}>{getTodoStatusLabel(t, todo.status)}</Tag>}
                   </Space>
                 }
                 description={
-                  <Space direction="vertical" size={4}>
-                    <Typography.Text type="secondary">{todo.content || t('todo.noContent')}</Typography.Text>
-                    <Typography.Text type="secondary">
-                      {todo.createdByUsername || t('common.notAvailable')} · {t('common.due')}: {formatDateTime(todo.dueTime, t, i18n.resolvedLanguage)}
-                    </Typography.Text>
-                  </Space>
+                  <div className="todo-description">
+                    {todo.content && <div>{todo.content}</div>}
+                    {[todo.createdByUsername, todo.dueTime && t('common.due') + ' ' + formatDateTime(todo.dueTime, t, i18n.resolvedLanguage)]
+                      .filter(Boolean).join(' · ')}
+                  </div>
                 }
               />
             </List.Item>

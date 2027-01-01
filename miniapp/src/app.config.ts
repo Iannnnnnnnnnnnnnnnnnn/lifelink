@@ -13,14 +13,14 @@ export default defineAppConfig({
   ],
   window: {
     backgroundTextStyle: 'light',
-    navigationBarBackgroundColor: '#fff7f4',
+    navigationBarBackgroundColor: '#fcf7f0',
     navigationBarTitleText: 'LifeLink',
     navigationBarTextStyle: 'black',
-    backgroundColor: '#fff7f4'
+    backgroundColor: '#fcf7f0'
   },
   tabBar: {
     color: '#6b7280',
-    selectedColor: '#e76f8a',
+    selectedColor: '#b63d48',
     backgroundColor: '#ffffff',
     borderStyle: 'white',
     list: [
@@ -30,7 +30,7 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/relationships/index',
-        text: '关系'
+        text: '空间'
       },
       {
         pagePath: 'pages/daily/index',

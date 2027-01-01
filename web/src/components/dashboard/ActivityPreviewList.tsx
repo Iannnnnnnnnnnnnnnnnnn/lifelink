@@ -27,13 +27,14 @@ export function ActivityPreviewList({ items, loading, onOpen }: ActivityPreviewL
       className="dashboard-list"
       dataSource={items.slice(0, 5)}
       renderItem={(item) => (
-        <List.Item className="dashboard-list-item" onClick={() => onOpen(item.relationshipId)}>
+        <List.Item className="dashboard-list-item clickable-list-item"
+          role="link" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') onOpen(item.relationshipId); }}
+          onClick={() => onOpen(item.relationshipId)}>
           <List.Item.Meta
             avatar={<Avatar src={item.actorAvatarUrl} icon={getActivityIcon(item.activityType)} />}
             title={<Typography.Text>{getActivityText(item, t)}</Typography.Text>}
             description={
               <Space wrap>
-                <Tag>{item.relationshipName || t('common.notAvailable')}</Tag>
                 <Tag color="blue">{getActivityTag(item.activityType, t)}</Tag>
                 <Typography.Text type="secondary">{formatDateTime(item.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
               </Space>

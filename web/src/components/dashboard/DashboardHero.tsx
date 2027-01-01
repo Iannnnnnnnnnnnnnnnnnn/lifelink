@@ -1,35 +1,33 @@
-import { CalendarOutlined } from '@ant-design/icons';
-import { Button, Space, Tag, Typography } from 'antd';
+import { CalendarOutlined, EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import type { RelationshipSummary } from '../../api/relationship';
 import { useAuthStore } from '../../store/authStore';
 import { formatDashboardDate } from '../../utils/date';
+import { Scene } from '../Scene';
 
-interface DashboardHeroProps {
-  onCreateDaily: () => void;
-  onOpenSpaces: () => void;
-}
-
-export function DashboardHero({ onCreateDaily, onOpenSpaces }: DashboardHeroProps) {
+export function DashboardHero({ space }: { space?: RelationshipSummary }) {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
-  const currentDate = formatDashboardDate(new Date(), i18n.resolvedLanguage);
 
   return (
-    <section className="dashboard-hero-card">
-      <div className="dashboard-hero-copy">
-        <Space wrap className="dashboard-hero-tags">
-          <Tag icon={<CalendarOutlined />}>{currentDate}</Tag>
-        </Space>
-        <Typography.Title level={2}>{t('home.welcome', { name: user?.username || t('home.defaultUser') })}</Typography.Title>
+    <section className="dashboard-hero">
+      <Scene />
+      <div className="dashboard-intro">
+        <span><CalendarOutlined /> {formatDashboardDate(new Date(), i18n.resolvedLanguage)}</span>
+        <h1>{space ? t('home.welcome', { name: user?.username || t('home.defaultUser') }) : t('dashboard.firstTitle')}</h1>
+        {!space && <p>{t('dashboard.firstHint')}</p>}
+        <div className="hero-actions">
+          <Link to={space ? `/daily/create?relationshipId=${space.id}` : '/relationships/create'}>
+            {space ? <EditOutlined /> : <PlusOutlined />}
+            {space ? t('dashboard.newPost') : t('dashboard.createSpace')}
+          </Link>
+          <Link to={space ? `/relationships/${space.id}` : '/relationships/join'}>
+            <TeamOutlined />
+            {space ? t('dashboard.enterMySpace') : t('dashboard.joinSpace')}
+          </Link>
+        </div>
       </div>
-      <Space wrap className="dashboard-hero-actions">
-        <Button type="primary" size="large" onClick={onOpenSpaces}>
-          {t('dashboard.enterMySpace')}
-        </Button>
-        <Button size="large" onClick={onCreateDaily}>
-          {t('dashboard.createDaily')}
-        </Button>
-      </Space>
     </section>
   );
 }

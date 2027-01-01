@@ -30,14 +30,14 @@ export function TodoPreviewList({ items, loading, togglingIds, onToggle }: TodoP
       renderItem={(todo) => (
         <List.Item className="dashboard-list-item">
           <List.Item.Meta
-            avatar={<Checkbox checked={todo.status === 'DONE'} disabled={togglingIds.includes(todo.id)} onChange={() => onToggle(todo)} />}
+            avatar={<Checkbox aria-label={todo.title} checked={todo.status === 'DONE'} disabled={togglingIds.includes(todo.id)} onChange={() => onToggle(todo)} />}
             title={
               <Space wrap>
                 <Typography.Text strong>{todo.title}</Typography.Text>
                 <Tag color={getTodoPriorityColor(todo.priority)}>{getTodoPriorityLabel(t, todo.priority)}</Tag>
               </Space>
             }
-            description={`${todo.relationshipName || t('common.notAvailable')} · ${t('common.due')}: ${formatDateTime(todo.dueTime, t, i18n.resolvedLanguage)}`}
+            description={todo.dueTime && [t('common.due'), formatDateTime(todo.dueTime, t, i18n.resolvedLanguage)].join(' · ')}
           />
         </List.Item>
       )}

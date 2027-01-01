@@ -24,7 +24,7 @@
 
 .notification-card--unread {
   border-color: rgba(231, 111, 138, 0.35);
-  background: #fff8fa;
+  background: var(--soft);
 }
 
 .notification-card__top {
@@ -43,13 +43,13 @@
   width: 16rpx;
   height: 16rpx;
   border-radius: 50%;
-  background: #e76f8a;
+  background: var(--primary);
 }
 
 .notification-card__meta,
 .notification-card__time {
   display: block;
   margin-top: 10rpx;
-  color: #6b7280;
+  color: var(--muted);
   font-size: 24rpx;
 }

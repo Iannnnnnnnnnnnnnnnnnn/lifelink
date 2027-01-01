@@ -4,15 +4,7 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 12%, rgba(0, 113, 227, 0.055), transparent 30%),
-    linear-gradient(180deg, #ffffff 0%, var(--ll-bg) 100%);
-}
-
-.theme-grayscale .app-background-layer {
-  background:
-    radial-gradient(circle at 20% 14%, rgba(98, 106, 115, 0.08), transparent 30%),
-    linear-gradient(180deg, #ffffff 0%, #f0f1f3 100%);
+  background: var(--ll-bg);
 }
 
 .app-background-image,
@@ -44,83 +36,8 @@
   background: rgba(246, 246, 247, var(--app-background-overlay-opacity, 0.35));
 }
 
-.app-main-layout,
-.app-sidebar,
-.app-header,
-.app-content,
-.app-footer {
-  position: relative;
-}
-
-.app-shell {
-  z-index: 0;
-  background: transparent;
-}
-
-.app-main-layout {
-  isolation: isolate;
-}
-
-.app-main-layout,
-.app-content {
-  background: transparent !important;
-}
-
-.app-sidebar,
-.app-header,
-.app-content,
-.app-footer {
-  z-index: 1;
-}
-
 .background-settings-card .ant-card-body {
   padding: 22px;
-}
-
-.dashboard-hero-card,
-.dashboard-section-card,
-.dashboard-action-card,
-.dashboard-stat-card,
-.calendar-shell,
-.focus-timer-card,
-.focus-panel,
-.cycle-summary-card,
-.cycle-locked-card,
-.profile-hero-card,
-.profile-detail-card,
-.relationship-card,
-.daily-card,
-.todo-list-card {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
-}
-
-.dashboard-hero-card {
-  background:
-    radial-gradient(circle at 88% 12%, rgba(255, 77, 141, 0.13), transparent 32%),
-    radial-gradient(circle at 72% 88%, rgba(0, 113, 227, 0.12), transparent 34%),
-    rgba(255, 255, 255, 0.9);
-}
-
-.theme-grayscale .dashboard-hero-card,
-.theme-grayscale .cycle-summary-card-live,
-.theme-grayscale .cycle-advice-item-partner {
-  background: rgba(255, 255, 255, 0.88);
-}
-
-.calendar-week-row,
-.calendar-month-nav,
-.focus-stat-grid div,
-.focus-room-mini,
-.cycle-advice-item {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px);
-}
-
-.focus-countdown span,
-.calendar-title-block h1,
-.dashboard-hero-copy h1 {
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .background-preview {
@@ -131,7 +48,7 @@
   border: 1px solid var(--ll-border-soft);
   border-radius: var(--ll-radius-lg);
   background:
-    radial-gradient(circle at 24% 18%, rgba(47, 111, 237, 0.1), transparent 32%),
+    radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--ll-primary) 10%, transparent), transparent 32%),
     linear-gradient(135deg, #ffffff 0%, #f3f5f8 100%);
 }
 
@@ -276,7 +193,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .background-switch-row,
+  .background-switch-row .ant-switch { flex-shrink: 0; }
+
   .background-save-row {
     align-items: stretch;
     flex-direction: column;

@@ -14,13 +14,14 @@
 
 .focus-hero-copy h1 {
   margin-bottom: 6px !important;
-  font-size: 34px !important;
+  font-size: clamp(25px, 3vw, 32px) !important;
+  margin-top: 0;
   line-height: 1.12;
 }
 
-.focus-hero-copy .ant-typography {
+.focus-hero-copy span.ant-typography {
   font-size: 15px;
-  color: #6e6e73;
+  color: var(--ll-text-muted);
 }
 
 .focus-timer-card,
@@ -68,11 +69,11 @@
   font-size: clamp(54px, 10vw, 96px);
   font-weight: 700;
   line-height: 1;
-  color: #1d1d1f;
+  color: var(--ll-text);
 }
 
 .focus-countdown small {
-  color: #6e6e73;
+  color: var(--ll-text-muted);
   font-size: 15px;
 }
 
@@ -113,7 +114,7 @@
 .focus-stat-grid span {
   display: block;
   margin-top: 6px;
-  color: #6e6e73;
+  color: var(--ll-text-muted);
   font-size: 13px;
 }
 
@@ -135,7 +136,7 @@
   align-items: center;
   padding: 14px;
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(47, 111, 237, 0.08), rgba(79, 159, 107, 0.08));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ll-primary) 8%, transparent), rgba(79, 159, 107, 0.08));
 }
 
 .focus-room-header .anticon {

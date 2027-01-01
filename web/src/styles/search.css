@@ -30,7 +30,7 @@
 }
 
 .search-result-item:hover {
-  background: rgba(47, 111, 237, 0.035);
+  background: color-mix(in srgb, var(--ll-primary) 4%, transparent);
   transform: translateY(-1px);
 }
 

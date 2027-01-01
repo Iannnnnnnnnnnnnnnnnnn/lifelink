@@ -1,17 +1,3 @@
-.user-chip-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.user-chip-button:hover {
-  border-color: rgba(47, 111, 237, 0.2);
-  background: #ffffff;
-}
-
 .user-avatar-fallback,
 .profile-avatar-fallback {
   background: var(--ll-primary);
@@ -30,7 +16,7 @@
 }
 
 .profile-hero-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
+  background: linear-gradient(120deg, var(--ll-surface-solid), var(--ll-primary-soft));
 }
 
 .profile-hero {
@@ -183,6 +169,10 @@
   margin-top: 12px;
 }
 
+.profile-settings { display: grid; gap: 16px; scroll-margin-top: 18px; }
+.profile-theme { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.profile-theme strong { font-size: 17px; }
+
 .profile-password-form {
   margin-top: 4px;
 }
@@ -256,7 +246,12 @@
 
   .avatar-upload-mask {
     opacity: 1;
+    top: auto;
+    height: 35px;
+    border-radius: 0 0 65px 65px;
+    clip-path: circle(58px at 50% -23px);
   }
+  .avatar-upload-mask .anticon { display: none; }
 
   .profile-hero-card .ant-card-body,
   .profile-detail-card .ant-card-body {

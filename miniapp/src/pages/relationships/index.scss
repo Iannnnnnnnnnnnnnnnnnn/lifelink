@@ -11,7 +11,7 @@
 .relationships-desc {
   display: block;
   margin-top: 10rpx;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .relationship-card {
@@ -34,19 +34,19 @@
 .relationship-card__tag {
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: #ffe4ea;
-  color: #9f4d63;
+  background: var(--soft);
+  color: var(--primary);
   font-size: 22rpx;
 }
 
 .relationship-card__desc {
   display: block;
   margin: 18rpx 0;
-  color: #4b5563;
+  color: var(--muted);
 }
 
 .relationship-card__meta {
-  color: #6b7280;
+  color: var(--muted);
   font-size: 24rpx;
 }
 

@@ -1,10 +1,10 @@
 import { DeleteOutlined, HeartFilled, HeartOutlined, MessageOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Image, message, Popconfirm, Select, Skeleton, Space, Tag, Typography } from 'antd';
+import { Avatar, Button, Card, Image, message, Popconfirm, Segmented, Skeleton, Space, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { deleteDailyPost, DailyPost, getDailyPosts, likeDailyPost, unlikeDailyPost } from '../api/daily';
-import { getRelationships, RelationshipSummary } from '../api/relationship';
+import type { RelationshipSummary } from '../api/relationship';
 import { useAuthStore } from '../store/authStore';
 import { EmptyState } from '../components/decorations/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
@@ -24,35 +24,25 @@ export function DailyTimeline() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const routeRelationshipId = getRelationshipIdFromSearch(searchParams);
+  const relationshipId = getRelationshipIdFromSearch(searchParams);
   const currentUser = useAuthStore((state) => state.user);
   const [posts, setPosts] = useState<DailyPost[]>([]);
-  const [relationships, setRelationships] = useState<RelationshipSummary[]>([]);
-  const [relationshipId, setRelationshipId] = useState<number | undefined>(routeRelationshipId);
+  const currentSpace = useOutletContext<RelationshipSummary | undefined>();
   const [loading, setLoading] = useState(false);
   const [likingIds, setLikingIds] = useState<number[]>([]);
   const [pageError, setPageError] = useState<PageErrorType | null>(null);
   const [messageApi, contextHolder] = message.useMessage();
 
-  const loadPosts = async (nextRelationshipId = relationshipId) => {
+  const loadPosts = async () => {
     setLoading(true);
     try {
-      const response = await getDailyPosts({ relationshipId: nextRelationshipId, page: 1, size: 20 });
+      const response = await getDailyPosts({ relationshipId, page: 1, size: 20 });
       setPosts(response.data.data);
       setPageError(null);
     } catch (error) {
       setPageError(getPageErrorType(error));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const loadRelationships = async () => {
-    try {
-      const response = await getRelationships();
-      setRelationships(response.data.data);
-    } catch (error) {
-      messageApi.error(t('relationship.loadFailed'));
     }
   };
 
@@ -87,40 +77,31 @@ export function DailyTimeline() {
       nextParams.delete('relationshipId');
     }
     nextParams.delete('spaceId');
-    setRelationshipId(value);
     setSearchParams(nextParams, { replace: true });
   };
 
   useEffect(() => {
-    loadRelationships();
-  }, []);
-
-  useEffect(() => {
-    setRelationshipId(routeRelationshipId);
-    loadPosts(routeRelationshipId);
-  }, [routeRelationshipId]);
+    loadPosts();
+  }, [relationshipId]);
 
   return (
-    <Space direction="vertical" size={16} className="page-wide">
+    <Space direction="vertical" size={16} className="page-wide daily-feed">
       {contextHolder}
       <div className="page-heading">
         <div>
           <Typography.Title level={2}>{t('daily.title')}</Typography.Title>
           <Typography.Text type="secondary">{t('daily.subtitle')}</Typography.Text>
         </div>
-        <Space>
-          <Select
-            allowClear
-            placeholder={t('daily.filterRelationship')}
-            className="relationship-filter"
-            value={relationshipId}
-            options={relationships.map((item) => ({ value: item.id, label: item.name }))}
-            onChange={handleRelationshipChange}
-          />
+        <Space wrap>
+          {currentSpace && <Segmented
+            value={relationshipId ? 'space' : 'all'}
+            options={[{ label: t('menu.currentSpace'), value: 'space' }, { label: t('common.all'), value: 'all' }]}
+            onChange={(value) => handleRelationshipChange(value === 'space' ? currentSpace.id : undefined)}
+          />}
           <Button icon={<ReloadOutlined />} loading={loading} onClick={() => loadPosts()}>
             {t('common.refresh')}
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(relationshipId ? `/daily/create?relationshipId=${relationshipId}` : '/daily/create')}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(currentSpace ? '/daily/create?relationshipId=' + currentSpace.id : '/daily/create')}>
             {t('daily.create')}
           </Button>
         </Space>
@@ -145,7 +126,9 @@ export function DailyTimeline() {
               className="daily-card"
               title={
                 <Space wrap>
-                  <Typography.Text strong>{post.relationshipName}</Typography.Text>
+                  <Avatar size={32}>{post.username?.slice(0, 1)}</Avatar>
+                  <Typography.Text strong>{post.username}</Typography.Text>
+                  {!relationshipId && <Tag>{post.relationshipName}</Tag>}
                   {post.mood && <Tag color="processing">{post.mood}</Tag>}
                 </Space>
               }
@@ -169,28 +152,27 @@ export function DailyTimeline() {
               onClick={() => navigate(`/daily/${post.id}`)}
             >
               <Space direction="vertical" size={12} className="full-width">
-                <Typography.Paragraph className="daily-content">{post.content}</Typography.Paragraph>
+                <Typography.Paragraph className="daily-content">
+                  <Link to={`/daily/${post.id}`} onClick={(event) => event.stopPropagation()}>{post.content}</Link>
+                </Typography.Paragraph>
                 {post.images && post.images.length > 0 && (
-                  <Image.PreviewGroup>
-                    <Space wrap>
-                      {post.images.map((image) => (
-                        <Image
-                          key={image.fileId}
-                          src={image.url}
-                          alt={image.originalName}
-                          width={96}
-                          height={96}
-                          style={{ objectFit: 'cover', borderRadius: 6 }}
-                        />
-                      ))}
-                    </Space>
-                  </Image.PreviewGroup>
+                  <div onClick={(event) => event.stopPropagation()}>
+                    <Image.PreviewGroup>
+                      <Space wrap>
+                        {post.images.map((image) => (
+                          <Image
+                            key={image.fileId}
+                            src={image.url}
+                            alt={image.originalName}
+                            width={96}
+                            height={96}
+                            style={{ objectFit: 'cover', borderRadius: 6 }}
+                          />
+                        ))}
+                      </Space>
+                    </Image.PreviewGroup>
+                  </div>
                 )}
-                <Space wrap className="daily-meta">
-                  <Tag>{t('daily.author')}: {post.username}</Tag>
-                  <Tag>{t('daily.relationship')}: {post.relationshipName}</Tag>
-                  <Typography.Text type="secondary">{t('daily.createdAt')}: {formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
-                </Space>
                 <div className="daily-interaction-bar" onClick={(event) => event.stopPropagation()}>
                   <Space className="daily-interaction-actions">
                     <Button
@@ -206,7 +188,7 @@ export function DailyTimeline() {
                       {post.commentCount || 0}
                     </Button>
                   </Space>
-                  <Typography.Text type="secondary">{t('dailyInteraction.comments')}</Typography.Text>
+                  <Typography.Text type="secondary">{formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
                 </div>
               </Space>
             </Card>

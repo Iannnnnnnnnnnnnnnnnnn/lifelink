@@ -12,7 +12,8 @@ import { Button, Card, Col, Form, Input, Modal, Row, Space, Tag, Typography, mes
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { ThemeSwitcher } from '../../components/Scene';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { changePassword, updateCurrentUser } from '../../api/user';
 import { BackgroundSettingsPanel } from '../../components/background/BackgroundSettingsPanel';
 import { PageLoading } from '../../components/common/PageLoading';
@@ -96,6 +97,7 @@ function InfoItem({ icon, label, value }: InfoItemProps) {
 export function ProfilePage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
   const setUser = useAuthStore((state) => state.setUser);
@@ -115,6 +117,12 @@ export function ProfilePage() {
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, [fetchCurrentUser]);
+
+  useEffect(() => {
+    if (!loading && location.hash === '#settings') {
+      document.getElementById('settings')?.scrollIntoView({ block: 'start' });
+    }
+  }, [location, loading]);
 
   const openEditModal = () => {
     form.setFieldsValue({
@@ -246,7 +254,8 @@ export function ProfilePage() {
         </Col>
       </Row>
 
-      <div id="settings">
+      <div id="settings" className="profile-settings">
+        <Card><div className="profile-theme"><strong>{t('theme.title')}</strong><ThemeSwitcher /></div></Card>
         <BackgroundSettingsPanel />
       </div>
 

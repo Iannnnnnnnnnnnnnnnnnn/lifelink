@@ -18,7 +18,9 @@ export function LanguageSwitcher() {
       value={current}
       onChange={handleChange}
       prefix={<GlobalOutlined />}
-      style={{ width: 130 }}
+      className="language-switcher"
+      aria-label={t('app.language')}
+      popupMatchSelectWidth={118}
       options={[
         { value: 'zh-CN', label: t('language.zhCN') },
         { value: 'en-US', label: t('language.enUS') },

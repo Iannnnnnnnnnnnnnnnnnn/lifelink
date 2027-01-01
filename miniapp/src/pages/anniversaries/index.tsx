@@ -1,6 +1,7 @@
+import { SpacePicker } from '../../components/SpacePicker';
 import { Image, Text, View } from '@tarojs/components';
 import { useDidShow } from '@tarojs/taro';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getAnniversaries, type Anniversary } from '../../api/anniversary';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
@@ -10,29 +11,33 @@ import { getAnniversaryDisplayText } from '../../utils/format';
 import './index.scss';
 
 export default function AnniversariesPage() {
-  const refreshRelationshipsAndTheme = useAppStore((state) => state.refreshRelationshipsAndTheme);
   const [items, setItems] = useState<Anniversary[]>([]);
+  const requestId = useRef(0);
   const [loading, setLoading] = useState(false);
 
   async function loadItems() {
     if (!requireLogin()) return;
+    const current = ++requestId.current;
     setLoading(true);
+    setItems([]);
     try {
-      await refreshRelationshipsAndTheme().catch(() => undefined);
-      const data = await getAnniversaries({ page: 1, size: 30 });
-      setItems(data);
+      const relationshipId = useAppStore.getState().selectedRelationshipId;
+      const data = await getAnniversaries({ relationshipId, page: 1, size: 30 });
+      if (current === requestId.current) setItems(data);
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   }
 
   useDidShow(() => {
-    loadItems();
+    if (!requireLogin()) return;
+    useAppStore.getState().refreshRelationshipsAndTheme().then(loadItems, loadItems);
   });
 
   return (
     <PageShell>
       <View className="page anniversaries-page">
+        <SpacePicker onChange={loadItems} />
         <Text className="anniversaries-title">纪念日</Text>
         {items.length ? (
           items.map((item) => (

@@ -1,6 +1,6 @@
 .relationship-hero {
   padding: 36rpx;
-  background: linear-gradient(135deg, #fff, #fff2f5);
+  background: linear-gradient(135deg, #fff, var(--soft));
 }
 
 .relationship-hero__name {
@@ -12,7 +12,7 @@
 .relationship-hero__desc {
   display: block;
   margin-top: 14rpx;
-  color: #4b5563;
+  color: var(--muted);
   line-height: 1.6;
 }
 
@@ -20,7 +20,7 @@
   display: flex;
   gap: 16rpx;
   margin-top: 22rpx;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .relationship-actions {

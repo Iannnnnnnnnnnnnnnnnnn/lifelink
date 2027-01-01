@@ -1,4 +1,5 @@
-import { Button, Text, View } from '@tarojs/components';
+import sunset from '../../assets/sunset.webp';
+import { Button, Image, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
 import { useState } from 'react';
 import { wechatLogin } from '../../api/auth';
@@ -40,14 +41,13 @@ export default function LoginPage() {
 
   return (
     <View className="login-page">
+      <Image className="login-scene" src={sunset} mode="aspectFill" />
       <View className="login-card card">
         <Text className="login-logo">LifeLink</Text>
-        <Text className="login-slogan">记录关系里的每一个重要日常</Text>
-        <Text className="login-note">使用微信登录后开始记录你们的生活。</Text>
+        <Text className="login-slogan">记录我们生活的每一帧</Text>
         <Button className="primary-button login-button" loading={loading} onClick={handleWechatLogin}>
           微信登录
         </Button>
-        <Text className="login-tip">需要后端提供 /api/auth/wechat-login 接口。</Text>
       </View>
     </View>
   );

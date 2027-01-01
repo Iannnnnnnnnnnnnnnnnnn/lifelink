@@ -1,11 +1,11 @@
-import { Button, Text, View } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import { Text, View } from '@tarojs/components';
+import { useDidShow } from '@tarojs/taro';
 import { useState } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { useAppStore } from '../../store/appStore';
 import { requireLogin } from '../../utils/auth';
-import { formatDateTime } from '../../utils/format';
+import { displayLabel, formatDateTime } from '../../utils/format';
 import { goRelationshipDetail } from '../../utils/navigation';
 import './index.scss';
 
@@ -41,11 +41,11 @@ export default function RelationshipsPage() {
             <View className="relationship-card card" key={item.id} onClick={() => goRelationshipDetail(item.id)}>
               <View className="relationship-card__top">
                 <Text className="relationship-card__name">{item.name}</Text>
-                <Text className="relationship-card__tag">{item.type}</Text>
+                <Text className="relationship-card__tag">{displayLabel(item.type)}</Text>
               </View>
               <Text className="relationship-card__desc">{item.description || '暂无描述'}</Text>
               <View className="relationship-card__meta">
-                <Text>{item.currentUserRole || 'MEMBER'}</Text>
+                <Text>{displayLabel(item.currentUserRole || 'MEMBER')}</Text>
                 <Text>{formatDateTime(item.createdAt)}</Text>
               </View>
             </View>
@@ -57,9 +57,7 @@ export default function RelationshipsPage() {
           />
         )}
 
-        <Button className="primary-button relationships-create" onClick={() => Taro.showToast({ title: '小程序创建/加入入口后续完善', icon: 'none' })}>
-          创建或加入空间
-        </Button>
+        {relationships.length > 0 && <Text className="muted">可在 Web 端创建或加入更多空间。</Text>}
       </View>
     </PageShell>
   );

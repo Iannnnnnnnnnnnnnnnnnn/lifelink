@@ -19,7 +19,7 @@ export function RecentDailyList({ items, loading, onOpen, onCreate }: RecentDail
   }
 
   if (items.length === 0) {
-    return <EmptyState description={<span>{t('dashboard.noDaily')} · <a onClick={onCreate}>{t('dashboard.createDaily')}</a></span>} />;
+    return <EmptyState description={<span>{t('dashboard.noDaily')} · <button className="empty-link" type="button" onClick={onCreate}>{t('dashboard.createDaily')}</button></span>} />;
   }
 
   return (
@@ -27,12 +27,13 @@ export function RecentDailyList({ items, loading, onOpen, onCreate }: RecentDail
       className="dashboard-list"
       dataSource={items.slice(0, 3)}
       renderItem={(post) => (
-        <List.Item className="dashboard-list-item" onClick={() => onOpen(post.id)}>
+        <List.Item className="dashboard-list-item clickable-list-item"
+          role="link" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') onOpen(post.id); }}
+          onClick={() => onOpen(post.id)}>
           <List.Item.Meta
             title={
               <Space wrap>
                 <Typography.Text strong>{post.username}</Typography.Text>
-                <Tag>{post.relationshipName}</Tag>
                 {post.mood && <Tag color="pink">{post.mood}</Tag>}
               </Space>
             }

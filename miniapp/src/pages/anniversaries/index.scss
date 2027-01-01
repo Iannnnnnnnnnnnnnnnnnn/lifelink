@@ -10,11 +10,11 @@
   height: 300rpx;
   margin-bottom: 22rpx;
   overflow: hidden;
-  background: linear-gradient(135deg, #ff9ab0, #8fb8ff);
+  background: linear-gradient(135deg, var(--night), var(--primary));
 }
 
 .anniversary-card--TODAY {
-  background: linear-gradient(135deg, #ff7a90, #ffd166);
+  background: linear-gradient(135deg, var(--primary), var(--glow));
 }
 
 .anniversary-card__image {

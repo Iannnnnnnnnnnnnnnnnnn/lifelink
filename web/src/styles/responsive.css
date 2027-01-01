@@ -24,67 +24,9 @@
   margin-top: 8px;
 }
 
-.mobile-menu-button {
-  display: none;
-}
-
 @media (max-width: 768px) {
-  .app-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    height: 100vh;
-    overflow: hidden;
-  }
-
-  .app-main-layout {
-    grid-column: 1;
-    grid-row: 1;
-    width: 100%;
-    height: 100vh;
-    min-height: 0;
-  }
-
-  .mobile-menu-button {
-    display: inline-flex;
-  }
-
-  .app-header {
-    align-items: flex-start;
-  }
-
-  .app-header-title {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .global-search {
-    order: 3;
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-  }
-
-  .header-actions {
-    width: auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .header-space-switcher {
-    width: 150px;
-  }
-
-  .user-chip {
-    max-width: 140px;
-  }
-
-  .user-chip .ant-typography {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
+  .page-heading { flex-wrap: wrap; gap: 12px; }
+  .relationship-filter, .filter-actions, .filter-actions .ant-input-search { width: 100%; }
   .relationship-grid,
   .dashboard-stats,
   .dashboard-quick-actions,
@@ -116,42 +58,35 @@
     flex-direction: column;
   }
 
+  .page-heading > .ant-space { flex-wrap: wrap; }
   .page-heading > .ant-space,
   .page-heading .activity-toolbar {
     width: 100%;
   }
 
-  .page-heading .ant-btn,
+  .page-heading .ant-btn:not(.ant-input-search-button),
   .page-heading .ant-select,
-  .page-heading .ant-input-search {
+  .page-heading .ant-input-search:not(.ant-input-group-wrapper) {
     width: 100%;
   }
 
-  .header-subtitle {
-    display: none;
+}
+@media (max-width: 640px) {
+  .page-heading h2 { font-size: 25px; }
+  .page-heading .filter-actions.ant-space {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
   }
-
-  .header-breadcrumb {
-    max-width: 210px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .header-space-switcher,
-  .header-icon-button:not(.notification-button) {
-    display: none;
-  }
-
-  .notification-button {
-    display: inline-flex;
-    min-width: 44px;
-    min-height: 44px;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .logout-button {
-    padding-inline: 10px;
-  }
+  .filter-actions .ant-space-item:has(.ant-input-search) { grid-column: 1/-1; }
+  .filter-actions .ant-select, .filter-actions .ant-btn:not(.ant-input-search-button) { width: 100%; }
+  .filter-actions .ant-space-item:only-child, .filter-actions .ant-space-item:first-child:has(.todo-status-filter) { grid-column: 1/-1; }
+  .todo-list-card .ant-list-item.todo-list-item { flex-direction: column; gap: 8px; }
+  .todo-list-item .ant-list-item-meta { width: 100%; }
+  .todo-list-item .ant-list-item-action { align-self: flex-end; margin: 0; }
+  .todo-list-item .ant-list-item-action .ant-btn { height: 32px; }
+  .todo-list-item .ant-list-item-meta-avatar { margin-inline-end: 10px; }
+  .daily-feed .daily-interaction-bar { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  .daily-feed .daily-interaction-bar .ant-typography { font-size: 12px; }
+  .daily-feed .daily-card .ant-card-head, .daily-feed .ant-card-body { padding-inline: 14px; }
 }

@@ -1,4 +1,4 @@
-import { Button, Image, Text, View } from '@tarojs/components';
+import { Button, Image, Picker, Text, View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { PageShell } from '../../components/PageShell';
 import { useAppStore } from '../../store/appStore';
@@ -7,6 +7,9 @@ import { requireLogin } from '../../utils/auth';
 import './index.scss';
 
 export default function ProfilePage() {
+  const { theme, setTheme } = useAppStore();
+  const themes = ['auto', 'grayscale', 'colorful'] as const;
+  const labels = ['跟随恋人空间', '灰色', '彩色'];
   const user = useAuthStore((state) => state.user);
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
   const logout = useAuthStore((state) => state.logout);
@@ -45,10 +48,12 @@ export default function ProfilePage() {
             <Text>当前版本</Text>
             <Text className="muted">0.1.0</Text>
           </View>
-          <View className="profile-menu__item" onClick={() => Taro.showToast({ title: '设置入口后续完善', icon: 'none' })}>
-            <Text>设置</Text>
-            <Text className="muted">›</Text>
-          </View>
+          <Picker mode="selector" range={labels} value={themes.indexOf(theme)}
+            onChange={(event) => setTheme(themes[Number(event.detail.value)])}>
+            <View className="profile-menu__item">
+              <Text>外观主题</Text><Text className="muted">{labels[themes.indexOf(theme)]} ›</Text>
+            </View>
+          </Picker>
         </View>
 
         <Button className="ghost-button profile-logout danger-text" onClick={handleLogout}>

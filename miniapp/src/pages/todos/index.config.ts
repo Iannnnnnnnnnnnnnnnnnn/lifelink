@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: '空间代办'
+  navigationBarTitleText: '空间待办'
 });

@@ -1,10 +1,10 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Input, message, Select, Skeleton, Space, Tag, Typography } from 'antd';
+import { Button, Card, Input, Select, Skeleton, Space, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Anniversary, AnniversaryDisplayType, getAnniversaries } from '../api/anniversary';
-import { getRelationships, RelationshipSummary } from '../api/relationship';
+import { useRelationshipThemeStore } from '../store/relationshipThemeStore';
 import { getAnniversaryDisplayText, getRepeatTypeLabel } from '../utils/anniversary';
 import { EmptyState } from '../components/decorations/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
@@ -34,11 +34,10 @@ export function AnniversaryList() {
   const displayType = getDisplayType(searchParams.get('displayType'));
   const activeKeyword = searchParams.get('keyword')?.trim() || '';
   const [items, setItems] = useState<Anniversary[]>([]);
-  const [relationships, setRelationships] = useState<RelationshipSummary[]>([]);
+  const relationships = useRelationshipThemeStore((state) => state.relationships);
   const [keyword, setKeyword] = useState(activeKeyword);
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState<PageErrorType | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   const loadData = async (nextRelationshipId = relationshipId) => {
     setLoading(true);
@@ -58,12 +57,6 @@ export function AnniversaryList() {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    getRelationships()
-      .then((response) => setRelationships(response.data.data))
-      .catch(() => messageApi.error(t('relationship.loadFailed')));
-  }, []);
 
   useEffect(() => {
     loadData(relationshipId);
@@ -109,7 +102,6 @@ export function AnniversaryList() {
 
   return (
     <Space direction="vertical" size={16} className="page-wide">
-      {contextHolder}
       <div className="page-heading">
         <div>
           <Typography.Title level={2}>{t('anniversary.title')}</Typography.Title>
@@ -175,11 +167,11 @@ export function AnniversaryList() {
       ) : (
         <div className="anniversary-grid">
           {items.map((item) => (
-            <div
+            <Link
               key={item.id}
               className="anniversary-card"
               style={item.backgroundUrl ? { backgroundImage: `url(${item.backgroundUrl})` } : undefined}
-              onClick={() => navigate(`/anniversaries/${item.id}`)}
+              to={'/anniversaries/' + item.id}
             >
               <div className="anniversary-card-content">
                 <div>
@@ -195,7 +187,7 @@ export function AnniversaryList() {
                   <div className="anniversary-display-text">{getAnniversaryDisplayText(item, t)}</div>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

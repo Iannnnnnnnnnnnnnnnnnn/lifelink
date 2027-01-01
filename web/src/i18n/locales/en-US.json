@@ -133,6 +133,12 @@
     "operationFailed": "Operation failed. Please try again later."
   },
   "menu": {
+    "memories": "Memories",
+    "memoryAi": "Memory AI",
+    "offer": "Easy Offer",
+    "spaceTools": "Together",
+    "overview": "Space overview",
+    "more": "More",
     "navigation": "Primary navigation",
     "groupOverview": "Overview",
     "groupRelationships": "Relationship Spaces",
@@ -166,8 +172,8 @@
   },
   "theme": {
     "title": "Appearance",
-    "colorful": "Warm Color",
-    "minimal": "Minimal Gray"
+    "colorful": "Color",
+    "minimal": "Mono"
   },
   "notification": {
     "title": "Notifications",
@@ -225,7 +231,7 @@
     "emptyDescription": "Start with one small thing",
     "createFirstSpace": "Create your first space",
     "createFirstSpaceHint": "Start your space",
-    "lifeSlogan": "Relationships deserve their own space."
+    "lifeSlogan": "Every moment, one frame at a time"
   },
   "search": {
     "placeholder": "Search LifeLink",
@@ -248,22 +254,30 @@
     "viewDetail": "View Details"
   },
   "dashboard": {
+    "allDates": "All anniversaries",
+    "collapseFeatures": "Show less",
+    "firstTitle": "Start with a space",
+    "firstHint": "Create a space for your stories and special dates, or join one with an invitation code.",
+    "newPost": "New post",
+    "newDate": "New date",
+    "newTask": "New task",
+    "openCalendar": "Calendar",
     "title": "Dashboard",
     "heroTitle": "LifeLink",
     "slogan": " ",
-    "enterMySpace": "Enter My Space",
+    "enterMySpace": "Open space",
     "overview": "Today",
     "quickActions": "Quick Actions",
     "relationshipSpaces": "Relationship Spaces",
     "relationshipSpacesDesc": "A shared place",
-    "unfinishedTodos": "Unfinished Todos",
+    "unfinishedTodos": "Open tasks",
     "unfinishedTodosDesc": "Next thing",
     "anniversaries": "Anniversaries",
     "anniversariesDesc": "Important days",
-    "recentDaily": "Recent Daily",
+    "recentDaily": "Recent posts",
     "recentDailyDesc": "Life moments",
     "recentActivities": "Recent Activities",
-    "upcomingAnniversaries": "Upcoming Anniversaries",
+    "upcomingAnniversaries": "Anniversaries",
     "createSpace": "Create Space",
     "createSpaceDesc": "Give it a place",
     "joinSpace": "Join Space",
@@ -276,7 +290,7 @@
     "createAnniversaryDesc": "Important day",
     "startFocus": "Start Focus",
     "startFocusDesc": "Open timer",
-    "createFinance": "Add Transaction",
+    "createFinance": "New entry",
     "createFinanceDesc": "Track income or expense",
     "cycleCare": "Cycle Care",
     "cycleCareDesc": "",
@@ -286,7 +300,7 @@
     "viewActivities": "View Activities",
     "viewActivitiesDesc": "Recent changes",
     "noDaily": "No daily posts",
-    "noTodos": "No todos for today",
+    "noTodos": "No open tasks",
     "noAnniversaries": "No anniversaries",
     "noActivities": "No activities",
     "partialLoadFailed": "Some content failed to load. Please try again later.",
@@ -294,6 +308,9 @@
     "viewAll": "View All"
   },
   "auth": {
+    "signUpNow": "Sign up",
+    "signInNow": "Sign in",
+    "contactHint": "Enter an email or a phone number",
     "login": "Login",
     "register": "Register",
     "logout": "Logout",
@@ -317,7 +334,7 @@
     "usernameRequired": "Username is required",
     "usernameLength": "Username length must be between 3 and 50",
     "emailInvalid": "Email format is invalid",
-    "passwordLength": "Password length must be at least 6",
+    "passwordLength": "At least 6 characters",
     "confirmPasswordRequired": "Please confirm password",
     "accountPlaceholder": "Username, email, or phone",
     "passwordPlaceholder": "Password",

@@ -1,3 +1,5 @@
+import { useAppStore } from '../../store/appStore';
+import { displayLabel } from '../../utils/format';
 import { Button, Text, View } from '@tarojs/components';
 import Taro, { useLoad, useRouter } from '@tarojs/taro';
 import { useState } from 'react';
@@ -31,6 +33,7 @@ export default function RelationshipDetailPage() {
   }
 
   useLoad(() => {
+    useAppStore.getState().setSelectedRelationshipId(Number(relationshipId));
     loadDetail();
   });
 
@@ -51,8 +54,8 @@ export default function RelationshipDetailPage() {
           <Text className="relationship-hero__name">{detail?.name || '加载中...'}</Text>
           <Text className="relationship-hero__desc">{detail?.description || '暂无描述'}</Text>
           <View className="relationship-hero__meta">
-            <Text>{detail?.type}</Text>
-            <Text>{detail?.currentUserRole}</Text>
+            <Text>{displayLabel(detail?.type)}</Text>
+            <Text>{displayLabel(detail?.currentUserRole)}</Text>
             <Text>{memberCount} 人</Text>
           </View>
         </View>
@@ -65,19 +68,13 @@ export default function RelationshipDetailPage() {
             日常
           </Button>
           <Button className="ghost-button" onClick={() => goTodos(Number(relationshipId))}>
-            代办
+            待办
           </Button>
           <Button className="ghost-button" onClick={() => Taro.switchTab({ url: '/pages/anniversaries/index' })}>
             纪念日
           </Button>
           <Button className="ghost-button" onClick={() => goDailyCreate(Number(relationshipId))}>
             发布日常
-          </Button>
-          <Button className="ghost-button" onClick={() => Taro.showToast({ title: '动态入口后续完善', icon: 'none' })}>
-            动态
-          </Button>
-          <Button className="ghost-button" onClick={() => Taro.showToast({ title: '记账入口后续完善', icon: 'none' })}>
-            记账
           </Button>
         </View>
       </View>

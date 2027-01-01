@@ -54,8 +54,8 @@
 }
 
 .notification-item.is-unread {
-  border-color: rgba(0, 113, 227, 0.1);
-  background: rgba(0, 113, 227, 0.055);
+  border-color: color-mix(in srgb, var(--ll-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--ll-primary) 6%, transparent);
 }
 
 .notification-item.is-clickable {
@@ -64,14 +64,14 @@
 
 .notification-item.is-clickable:hover,
 .notification-item.is-clickable:focus-visible {
-  border-color: rgba(0, 113, 227, 0.18);
-  background: rgba(0, 113, 227, 0.075);
+  border-color: color-mix(in srgb, var(--ll-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--ll-primary) 8%, transparent);
   outline: none;
   transform: translateY(-1px);
 }
 
 .notification-avatar {
-  background: rgba(0, 113, 227, 0.1);
+  background: color-mix(in srgb, var(--ll-primary) 10%, transparent);
   color: var(--ll-primary);
 }
 
@@ -98,7 +98,7 @@
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--ll-primary);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.09);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ll-primary) 9%, transparent);
 }
 
 .notification-copy .ant-typography.ant-typography-ellipsis {

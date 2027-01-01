@@ -33,7 +33,10 @@ export default function NotificationsPage() {
       await refreshUnreadCount().catch(() => undefined);
     }
     const url = getNotificationTargetUrl(item);
-    if (url) {
+    if (url === '/pages/daily/index' || url === '/pages/anniversaries/index') {
+      useAppStore.getState().setSelectedRelationshipId(item.relationshipId);
+      Taro.switchTab({ url });
+    } else if (url) {
       Taro.navigateTo({ url });
     }
   }

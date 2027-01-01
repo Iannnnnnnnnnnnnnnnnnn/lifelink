@@ -362,7 +362,7 @@ export function FocusHome() {
                 size={isMobile ? 260 : 320}
                 strokeWidth={4}
                 showInfo={false}
-                strokeColor="#1d1d1f"
+                strokeColor="var(--ll-primary)"
                 trailColor="rgba(0,0,0,0.06)"
               />
               <div className="focus-countdown">

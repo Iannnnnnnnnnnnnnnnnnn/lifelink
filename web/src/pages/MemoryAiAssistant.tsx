@@ -3,7 +3,6 @@ import { Alert, Avatar, Button, Card, Input, List, Space, Spin, Tag, Typography,
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { askMemoryAssistant, buildMemoryKnowledgeBase, type MemoryReference } from '../api/memoryAi';
-import { RelationshipSubNav } from '../components/navigation/RelationshipSubNav';
 
 interface ChatMessage {
   id: number;
@@ -79,7 +78,6 @@ export function MemoryAiAssistant() {
   return (
     <Space direction="vertical" size={16} className="page-wide">
       {contextHolder}
-      <RelationshipSubNav relationshipId={relationshipId} />
       <div className="page-heading">
         <div>
           <Typography.Title level={2}>{copy.title}</Typography.Title>

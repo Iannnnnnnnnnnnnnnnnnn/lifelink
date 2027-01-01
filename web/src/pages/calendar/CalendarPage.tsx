@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { CalendarDay, CalendarDayItem } from '../../api/calendar';
 import { createCalendarEvent, deleteCalendarEvent, getCalendarMonth, updateCalendarEvent } from '../../api/calendar';
-import { getRelationships, type RelationshipSummary } from '../../api/relationship';
 import { createSpaceTodo } from '../../api/spaceTodo';
 import { CalendarDayDrawer } from '../../components/calendar/CalendarDayDrawer';
 import { CalendarEventModal, type CalendarEventFormValues } from '../../components/calendar/CalendarEventModal';
@@ -22,9 +21,7 @@ export function CalendarPage() {
   const params = useParams();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
-  const routeRelationshipId = Number(params.relationshipId);
-  const [relationships, setRelationships] = useState<RelationshipSummary[]>([]);
-  const [currentRelationshipId, setCurrentRelationshipId] = useState<number | undefined>(routeRelationshipId || undefined);
+  const currentRelationshipId = Number(params.relationshipId);
   const [calendarMonth, setCalendarMonth] = useState<Dayjs>(dayjs());
   const [monthData, setMonthData] = useState<CalendarDay[]>([]);
   const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs());
@@ -51,16 +48,6 @@ export function CalendarPage() {
 
   const selectedDay = dayMap.get(selectedDate.format('YYYY-MM-DD'));
 
-  const loadRelationships = async () => {
-    const response = await getRelationships();
-    const items = response.data.data;
-    setRelationships(items);
-    if (!currentRelationshipId && items[0]) {
-      setCurrentRelationshipId(items[0].id);
-      navigate(`/relationships/${items[0].id}/calendar`, { replace: true });
-    }
-  };
-
   const loadMonth = async () => {
     if (!currentRelationshipId) {
       return;
@@ -82,23 +69,8 @@ export function CalendarPage() {
   };
 
   useEffect(() => {
-    loadRelationships().catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    if (routeRelationshipId && routeRelationshipId !== currentRelationshipId) {
-      setCurrentRelationshipId(routeRelationshipId);
-    }
-  }, [routeRelationshipId]);
-
-  useEffect(() => {
     loadMonth();
   }, [currentRelationshipId, calendarMonth.year(), calendarMonth.month()]);
-
-  const handleRelationshipChange = (id: number) => {
-    setCurrentRelationshipId(id);
-    navigate(`/relationships/${id}/calendar`);
-  };
 
   const handleSelectDate = (date: Dayjs) => {
     setSelectedDate(date);
@@ -253,14 +225,11 @@ export function CalendarPage() {
     <div className="page-wide calendar-page">
       {contextHolder}
       <CalendarHeader
-        relationships={relationships}
-        relationshipId={currentRelationshipId}
         month={calendarMonth}
         loading={loading}
         isMobile={isMobile}
         language={language}
         t={t}
-        onRelationshipChange={handleRelationshipChange}
         onToday={handleToday}
         onPreviousMonth={() => setCalendarMonth((value) => value.subtract(1, 'month'))}
         onNextMonth={() => setCalendarMonth((value) => value.add(1, 'month'))}

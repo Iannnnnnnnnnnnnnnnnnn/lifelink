@@ -8,14 +8,14 @@
   height: 132rpx;
   margin: 0 auto 22rpx;
   border-radius: 50%;
-  background: #ffe4ea;
+  background: var(--soft);
 }
 
 .profile-avatar--placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #e76f8a;
+  color: var(--primary);
   font-size: 56rpx;
   font-weight: 900;
 }
@@ -29,7 +29,7 @@
 .profile-meta {
   display: block;
   margin-top: 10rpx;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .profile-menu {

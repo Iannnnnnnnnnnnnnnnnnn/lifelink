@@ -1,9 +1,10 @@
-import { CalendarOutlined, CheckSquareOutlined, ClockCircleOutlined, DollarOutlined, HeartOutlined, ReloadOutlined, ShareAltOutlined, ThunderboltOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Avatar, Button, Card, Col, Descriptions, Empty, Input, message, Modal, Popconfirm, Row, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { ReloadOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, Avatar, Button, Card, Descriptions, Empty, Input, message, Modal, Popconfirm, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { buildSpaceNavSections } from '../components/navigation/navConfig';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   createRelationshipInvite,
   CreateInviteResponse,
@@ -30,6 +31,7 @@ export function RelationshipDetail() {
   const { t, i18n } = useTranslation();
   const params = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const relationshipId = Number(params.id);
   const user = useAuthStore((state) => state.user);
@@ -300,91 +302,18 @@ export function RelationshipDetail() {
             label: t('relationship.overview'),
             children: (
               <Space direction="vertical" size={16} className="page-wide">
-                <Row gutter={[16, 16]}>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/relationships/${relationshipId}/activities`)}>
-                      <Space align="start">
-                        <ThunderboltOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewActivities')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.activityEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/relationships/${relationshipId}/timeline`)}>
-                      <Space align="start">
-                        <ClockCircleOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewTimeline')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.timelineEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/relationships/${relationshipId}/todos`)}>
-                      <Space align="start">
-                        <CheckSquareOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewTodos')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.todoEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/relationships/${relationshipId}/calendar`)}>
-                      <Space align="start">
-                        <CalendarOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewCalendar')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.calendarEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/relationships/${relationshipId}/anniversaries`)}>
-                      <Space align="start">
-                        <CalendarOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewAnniversaries')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.anniversaryEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card
-                      className={`action-card relationship-cycle-card ${detail?.type !== 'COUPLE' ? 'action-card-disabled' : ''}`}
-                      hoverable={detail?.type === 'COUPLE'}
-                      onClick={() => detail?.type === 'COUPLE' && navigate(`/relationships/${relationshipId}/cycle-care`)}
-                    >
-                        <Space align="start">
-                          <HeartOutlined className="action-icon" />
-                          <div>
-                            <Typography.Title level={4}>{t('relationship.viewCycleCare')}</Typography.Title>
-                            <Typography.Text type="secondary">
-                              {detail?.type === 'COUPLE' ? t('relationship.cycleCareEntryDescription') : t('relationship.cycleCareUnavailable')}
-                            </Typography.Text>
-                          </div>
-                        </Space>
-                    </Card>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <Card className="action-card" hoverable onClick={() => navigate(`/finance?scope=space&spaceId=${relationshipId}`)}>
-                      <Space align="start">
-                        <DollarOutlined className="action-icon" />
-                        <div>
-                          <Typography.Title level={4}>{t('relationship.viewFinance')}</Typography.Title>
-                          <Typography.Text type="secondary">{t('relationship.financeEntryDescription')}</Typography.Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Col>
-                </Row>
+                {detail && buildSpaceNavSections(t, location, detail).map((section) => (
+                  <Card key={section.key} className="space-directory" title={section.label}>
+                    <div className="space-directory-links">
+                      {section.items.map((item) => (
+                        <Link to={item.to} key={item.key}>
+                          {item.icon}
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </Card>
+                ))}
                 <Card title={t('relationship.relationshipInfo')} loading={loading}>
                   <Descriptions bordered column={1}>
                     <Descriptions.Item label={t('relationship.name')}>{detail?.name || '-'}</Descriptions.Item>

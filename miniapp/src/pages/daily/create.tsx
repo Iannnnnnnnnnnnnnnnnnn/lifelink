@@ -1,3 +1,4 @@
+import { displayLabel } from '../../utils/format';
 import { Button, Image, Input, Picker, Text, Textarea, View } from '@tarojs/components';
 import Taro, { useLoad, useRouter } from '@tarojs/taro';
 import { useState } from 'react';
@@ -103,8 +104,8 @@ export default function DailyCreatePage() {
           </Picker>
 
           <Text className="daily-form__label">心情</Text>
-          <Picker mode="selector" range={moods} value={moodIndex} onChange={(event) => setMoodIndex(Number(event.detail.value))}>
-            <View className="daily-form__picker">{moods[moodIndex]}</View>
+          <Picker mode="selector" range={moods.map(displayLabel)} value={moodIndex} onChange={(event) => setMoodIndex(Number(event.detail.value))}>
+            <View className="daily-form__picker">{displayLabel(moods[moodIndex])}</View>
           </Picker>
 
           <Text className="daily-form__label">内容</Text>
