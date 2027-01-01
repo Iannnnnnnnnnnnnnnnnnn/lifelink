@@ -37,6 +37,10 @@ export function getNotifications(params: NotificationListParams = {}) {
   return request.get<ApiResult<NotificationItem[]>>('/api/notifications', { params });
 }
 
+export function getNotificationTypes() {
+  return request.get<ApiResult<string[]>>('/api/notifications/types');
+}
+
 export function getNotificationUnreadCount() {
   return request.get<ApiResult<NotificationUnreadCount>>('/api/notifications/unread-count');
 }

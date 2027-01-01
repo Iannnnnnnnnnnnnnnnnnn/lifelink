@@ -1,17 +1,18 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Form, Input, message, Select, Typography, Upload } from 'antd';
+import { Alert, Button, Card, Skeleton, Form, Input, message, Select, Typography, Upload } from 'antd';
 import type { UploadFile, UploadProps } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { createDailyPost } from '../api/daily';
 import { uploadFile, UploadFileResponse } from '../api/file';
-import { getRelationships, RelationshipSummary } from '../api/relationship';
+import { useAuthStore } from '../store/authStore';
+import { useRelationshipThemeStore } from '../store/relationshipThemeStore';
+import type { RelationshipSummary } from '../api/relationship';
 
 const DAILY_DRAFT_STORAGE_KEY = 'lifelink_draft_daily_post';
 
 interface CreateDailyPostValues {
-  relationshipId: number;
   content: string;
   mood?: string;
 }
@@ -27,83 +28,119 @@ function getRelationshipIdFromSearch(searchParams: URLSearchParams) {
 
 export function CreateDailyPost() {
   const { t } = useTranslation();
+  const userId = useAuthStore((state) => state.user?.id);
+  const { relationships, relationshipThemeLoaded, loadFailed, fetchRelationshipThemeStatus } = useRelationshipThemeStore();
+  const [params, setParams] = useSearchParams();
+  const current = useOutletContext<RelationshipSummary | undefined>();
+  const spaceId = getRelationshipIdFromSearch(params) ?? current?.id;
+  const spaces = relationships.filter((item) => item.status === 'ACTIVE');
+  const space = spaces.find((item) => item.id === spaceId);
+
+  if (loadFailed) return <Button onClick={fetchRelationshipThemeStatus}>{t('error.retry')}</Button>;
+  if (!userId || !relationshipThemeLoaded) return <Skeleton active />;
+  return (
+    <div className="page-narrow">
+      <Typography.Title level={2}>{t('daily.createTitle')}</Typography.Title>
+      <Card>
+        <Form.Item label={t('daily.relationship')} required>
+          <Select value={space?.id} placeholder={t('daily.filterRelationship')}
+            options={spaces.map(({ id, name }) => ({ value: id, label: name }))}
+            onChange={(value) => setParams({ relationshipId: String(value) }, { replace: true })} />
+        </Form.Item>
+        {space ? <Composer key={`${userId}:${space.id}`} space={space} userId={userId} />
+          : <Alert type="info" message={t('daily.relationshipRequired')} />}
+      </Card>
+    </div>
+  );
+}
+
+function readDraft(key: string) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || '{}');
+    return { content: typeof data.content === 'string' ? data.content : '', mood: typeof data.mood === 'string' ? data.mood : '' };
+  } catch {
+    return {};
+  }
+}
+
+function Composer({ space, userId }: { space: RelationshipSummary; userId: number }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const routeRelationshipId = getRelationshipIdFromSearch(searchParams);
-  const [relationships, setRelationships] = useState<RelationshipSummary[]>([]);
-  const [imageIds, setImageIds] = useState<number[]>([]);
-  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const key = `${DAILY_DRAFT_STORAGE_KEY}:${userId}:${space.id}`;
+  const [draft] = useState(() => readDraft(key));
+  const [files, setFiles] = useState<UploadFile<UploadFileResponse>[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [form] = Form.useForm<CreateDailyPostValues>();
+  const [unsaved, setUnsaved] = useState(false);
+  const busy = useRef(false);
+  const active = useRef(true);
+  const pending = files.some((file) => file.status !== 'done' || !file.response?.fileId);
   const [messageApi, contextHolder] = message.useMessage();
 
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!unsaved && !files.length) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved, files.length]);
+
+  const save = (_: unknown, values: CreateDailyPostValues) => {
+    try {
+      if (values.content || values.mood) localStorage.setItem(key, JSON.stringify(values));
+      else localStorage.removeItem(key);
+      setUnsaved(false);
+    } catch {
+      setUnsaved(true);
+    }
+  };
+
   const handleSubmit = async (values: CreateDailyPostValues) => {
-    if (submitting) return;
+    if (busy.current || pending || !active.current) return;
+    busy.current = true;
     setSubmitting(true);
     try {
-      await createDailyPost({
-        relationshipId: values.relationshipId,
-        content: values.content,
-        mood: values.mood,
-        visibility: 'RELATIONSHIP',
-        imageIds,
-      });
-      messageApi.success(t('daily.publishSuccess'));
-      localStorage.removeItem(DAILY_DRAFT_STORAGE_KEY);
-      setDirty(false);
-      navigate(`/daily?relationshipId=${values.relationshipId}`);
-    } catch (error) {
-      messageApi.error(t('daily.publishFailed'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  useEffect(() => {
-    try {
-      const savedDraft = localStorage.getItem(DAILY_DRAFT_STORAGE_KEY);
-      if (savedDraft) {
-        form.setFieldsValue(JSON.parse(savedDraft) as Partial<CreateDailyPostValues>);
-        setDirty(true);
+      await createDailyPost({ ...values, relationshipId: space.id, visibility: 'RELATIONSHIP',
+        imageIds: files.map((file) => file.response!.fileId) });
+      const stored = readDraft(key);
+      if (stored.content === values.content && (stored.mood || '') === (values.mood || '')) {
+        try { localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+      }
+      if (active.current) {
+        messageApi.success(t('daily.publishSuccess'));
+        navigate(`/daily?relationshipId=${space.id}`);
       }
     } catch {
-      localStorage.removeItem(DAILY_DRAFT_STORAGE_KEY);
+      busy.current = false;
+      setSubmitting(false);
+      messageApi.error(t('daily.publishFailed'));
     }
-  }, [form]);
-
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!dirty) return;
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [dirty]);
-
-  const handleValuesChange = () => {
-    const values = form.getFieldsValue();
-    localStorage.setItem(DAILY_DRAFT_STORAGE_KEY, JSON.stringify(values));
-    setDirty(Boolean(values.relationshipId || values.content || values.mood));
   };
 
-  useEffect(() => {
-    getRelationships().then((response) => {
-      const items = response.data.data;
-      setRelationships(items);
-      if (routeRelationshipId && items.some((item) => item.id === routeRelationshipId)) {
-        form.setFieldValue('relationshipId', routeRelationshipId);
-      }
-    });
-  }, [form, routeRelationshipId]);
+  const send = async (file: UploadFile) => {
+    if (!file.originFileObj) return;
+    const patch = (changes: Partial<UploadFile>) => setFiles((current) =>
+      current.map((item) => item.uid === file.uid ? { ...item, ...changes } : item));
+    patch({ status: 'uploading' });
+    try {
+      const { data } = await uploadFile(file.originFileObj);
+      patch({ status: 'done', response: data.data, url: data.data.url });
+    } catch {
+      patch({ status: 'error' });
+    }
+  };
 
   const uploadProps: UploadProps = {
     listType: 'picture-card',
-    fileList,
+    fileList: files,
+    multiple: true,
     maxCount: 9,
     accept: '.jpg,.jpeg,.png,.webp',
-    beforeUpload: (file) => {
+    beforeUpload: (file, batch) => {
+      if (files.length + batch.indexOf(file) >= 9 || busy.current) return Upload.LIST_IGNORE;
       const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
       if (!isImage) {
         messageApi.error(t('daily.imageTypeLimit'));
@@ -114,48 +151,22 @@ export function CreateDailyPost() {
         messageApi.error(t('daily.imageSizeLimit'));
         return Upload.LIST_IGNORE;
       }
-      return true;
-    },
-    customRequest: async ({ file, onSuccess, onError }) => {
-      try {
-        const response = await uploadFile(file as File);
-        const payload: UploadFileResponse = response.data.data;
-        setImageIds((prev) => prev.concat(payload.fileId));
-        onSuccess?.(payload);
-      } catch (error) {
-        messageApi.error(t('daily.uploadFailed'));
-        onError?.(new Error('upload failed'));
-      }
-    },
-    onChange: ({ fileList: nextList }) => {
-      setFileList(nextList);
+      const entry: UploadFile = { uid: file.uid, name: file.name, originFileObj: file, status: 'uploading' };
+      setFiles((current) => [...current, entry]);
+      void send(entry);
+      return Upload.LIST_IGNORE;
     },
     onRemove: (file) => {
-      const response = file.response as UploadFileResponse | undefined;
-      if (response?.fileId) {
-        setImageIds((prev) => prev.filter((id) => id !== response.fileId));
-      }
+      setFiles((current) => current.filter((item) => item.uid !== file.uid));
       return true;
     },
   };
 
   return (
-    <div className="page-narrow">
+    <>
       {contextHolder}
-      <Typography.Title level={2}>{t('daily.createTitle')}</Typography.Title>
-      <Card>
-        <Form form={form} layout="vertical" onFinish={handleSubmit} onValuesChange={handleValuesChange}>
-          <Form.Item
-            name="relationshipId"
-            label={t('daily.relationship')}
-            rules={[{ required: true, message: t('daily.relationshipRequired') }]}
-          >
-            <Select
-              placeholder={t('daily.filterRelationship')}
-              options={relationships.map((item) => ({ value: item.id, label: item.name }))}
-            />
-          </Form.Item>
-          <Form.Item name="content" label={t('daily.content')} rules={[{ required: true, message: t('daily.contentRequired') }]}>
+      <Form layout="vertical" initialValues={draft} onFinish={handleSubmit} onValuesChange={save} disabled={submitting}>
+          <Form.Item name="content" label={t('daily.content')} rules={[{ required: true, whitespace: true, message: t('daily.contentRequired') }]}>
             <Input.TextArea rows={6} placeholder={t('daily.content')} />
           </Form.Item>
           <Form.Item name="mood" label={t('daily.mood')}>
@@ -163,19 +174,23 @@ export function CreateDailyPost() {
           </Form.Item>
           <Form.Item label={t('daily.uploadImages')} extra={t('daily.imageLimitHint')}>
             <Upload {...uploadProps}>
-              {fileList.length >= 9 ? null : (
+              {files.length >= 9 ? null : (
                 <button type="button" style={{ border: 0, background: 'none' }}>
                   <PlusOutlined />
                   <div style={{ marginTop: 8 }}>{t('daily.uploadImages')}</div>
                 </button>
               )}
             </Upload>
+            {files.filter((f) => f.status === 'error').map((file) => (
+              <Button key={file.uid} onClick={() => send(file)}>{t('error.retry')} · {file.name}</Button>
+            ))}
           </Form.Item>
-          <Button type="primary" htmlType="submit" loading={submitting} disabled={submitting}>
+          {unsaved && <Alert type="warning" message={t('review.unsaved')} />}
+          <Typography.Paragraph>{t('review.audience', { name: space.name })}</Typography.Paragraph>
+          <Button type="primary" htmlType="submit" loading={submitting} disabled={pending || submitting}>
             {t('daily.create')}
           </Button>
-        </Form>
-      </Card>
-    </div>
+      </Form>
+    </>
   );
 }

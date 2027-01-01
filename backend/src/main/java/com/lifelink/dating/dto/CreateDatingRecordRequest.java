@@ -15,6 +15,8 @@ public class CreateDatingRecordRequest {
 
     @NotNull(message = "Relationship is required")
     private Long relationshipId;
+    private Long dailyPostId;
+    private Long calendarEventId;
 
     @NotNull(message = "Dating date is required")
     private LocalDate datingDate;

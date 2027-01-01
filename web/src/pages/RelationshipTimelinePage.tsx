@@ -1,8 +1,9 @@
 import { ReloadOutlined } from '@ant-design/icons';
-import { Avatar, Button, Card, Image, Select, Space, Spin, Tag, Timeline, Typography } from 'antd';
+import { Avatar, Button, Card, Image, Segmented, Select, Space, Spin, Tag, Timeline, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { SpaceAlbum } from '../components/SpaceAlbum';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getRelationshipTimeline, RelationshipTimelineEvent } from '../api/timeline';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
@@ -27,6 +28,8 @@ export function RelationshipTimelinePage() {
   const navigate = useNavigate();
   const params = useParams();
   const relationshipId = Number(params.relationshipId);
+  const [query, setQuery] = useSearchParams();
+  const photos = query.get('view') === 'photos';
   const [items, setItems] = useState<RelationshipTimelineEvent[]>([]);
   const [eventType, setEventType] = useState<string | undefined>();
   const [importance, setImportance] = useState<string | undefined>();
@@ -48,10 +51,10 @@ export function RelationshipTimelinePage() {
   };
 
   useEffect(() => {
-    if (relationshipId) {
+    if (relationshipId && !photos) {
       loadData();
     }
-  }, [relationshipId, eventType, importance, order]);
+  }, [relationshipId, eventType, importance, order, photos]);
 
   return (
     <Space direction="vertical" size={16} className="page-wide timeline-page">
@@ -60,11 +63,16 @@ export function RelationshipTimelinePage() {
           <Typography.Title level={2}>{t('timeline.title')}</Typography.Title>
           <Typography.Text type="secondary">{t('timeline.subtitle')}</Typography.Text>
         </div>
+        <Segmented value={photos ? 'photos' : 'events'} options={[
+          { label: t('review.milestones'), value: 'events' }, { label: t('review.photos'), value: 'photos' },
+        ]} onChange={(view) => setQuery({ view }, { replace: true })} />
+      </div>
+      {photos ? <SpaceAlbum space={relationshipId} /> : <>
         <Space wrap className="timeline-toolbar">
           <Select
             allowClear
             className="relationship-filter"
-            placeholder={t('timeline.eventType')}
+            aria-label={t('timeline.eventType')} placeholder={t('timeline.eventType')}
             value={eventType}
             onChange={setEventType}
             options={eventTypeOptions.map((value) => ({ value, label: getTimelineEventTag(value, t) }))}
@@ -72,7 +80,7 @@ export function RelationshipTimelinePage() {
           <Select
             allowClear
             className="todo-status-filter"
-            placeholder={t('timeline.importance')}
+            aria-label={t('timeline.importance')} placeholder={t('timeline.importance')}
             value={importance}
             onChange={setImportance}
             options={[
@@ -82,7 +90,7 @@ export function RelationshipTimelinePage() {
           />
           <Select
             className="todo-status-filter"
-            value={order}
+            aria-label={t('timeline.order')} value={order}
             onChange={setOrder}
             options={[
               { value: 'ASC', label: t('timeline.asc') },
@@ -93,7 +101,6 @@ export function RelationshipTimelinePage() {
             {t('common.refresh')}
           </Button>
         </Space>
-      </div>
 
       <Card className="relationship-timeline-card">
         {pageError ? (
@@ -155,6 +162,7 @@ export function RelationshipTimelinePage() {
           </Spin>
         )}
       </Card>
+      </>}
     </Space>
   );
 }

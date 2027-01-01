@@ -508,7 +508,7 @@ export function CycleCarePage() {
             className="cycle-space-select"
             value={selectedLoverSpaceId}
             options={relationshipOptions}
-            placeholder={t('cycle.selectLoverSpace')}
+            aria-label={t('cycle.selectLoverSpace')} placeholder={t('cycle.selectLoverSpace')}
             onChange={handleLoverSpaceChange}
           />
           <Button icon={<ReloadOutlined />} onClick={loadPage} loading={loading}>

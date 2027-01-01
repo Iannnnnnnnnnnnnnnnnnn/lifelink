@@ -24,6 +24,7 @@ function metadataText(activity: SpaceActivity, key: string) {
 }
 
 export function getActivityText(activity: SpaceActivity, t: TFunction) {
+  if (activity.metadata?.unavailable) return t('review.gone');
   const user = activity.actorUsername || t('activity.someone');
   switch (activity.activityType) {
     case 'RELATIONSHIP_CREATED':

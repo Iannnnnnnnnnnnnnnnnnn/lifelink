@@ -165,7 +165,7 @@ export function BackgroundSettingsPanel() {
                 <PictureOutlined />
                 <Typography.Text strong>{t('background.enableBackground')}</Typography.Text>
               </Space>
-              <Switch
+              <Switch aria-label={t('background.enableBackground')}
                 checked={setting.enabled}
                 checkedChildren={t('common.enabled')}
                 unCheckedChildren={t('common.disabled')}
@@ -175,7 +175,7 @@ export function BackgroundSettingsPanel() {
 
             <div className="background-control-row">
               <Typography.Text>{t('background.scale')}</Typography.Text>
-              <Slider
+              <Slider ariaLabelForHandle={t('background.scale')}
                 min={0.5}
                 max={3}
                 step={0.05}
@@ -201,7 +201,7 @@ export function BackgroundSettingsPanel() {
               <Col xs={24} md={12}>
                 <div className="background-control-row">
                   <Typography.Text>{t('background.positionX')}</Typography.Text>
-                  <Slider
+                  <Slider ariaLabelForHandle={t('background.positionX')}
                     min={0}
                     max={100}
                     value={setting.positionX}
@@ -212,7 +212,7 @@ export function BackgroundSettingsPanel() {
               <Col xs={24} md={12}>
                 <div className="background-control-row">
                   <Typography.Text>{t('background.positionY')}</Typography.Text>
-                  <Slider
+                  <Slider ariaLabelForHandle={t('background.positionY')}
                     min={0}
                     max={100}
                     value={setting.positionY}
@@ -226,7 +226,7 @@ export function BackgroundSettingsPanel() {
               <Col xs={24} md={8}>
                 <div className="background-control-row">
                   <Typography.Text>{t('background.opacity')}</Typography.Text>
-                  <Slider
+                  <Slider ariaLabelForHandle={t('background.opacity')}
                     min={0}
                     max={1}
                     step={0.01}
@@ -238,7 +238,7 @@ export function BackgroundSettingsPanel() {
               <Col xs={24} md={8}>
                 <div className="background-control-row">
                   <Typography.Text>{t('background.blur')}</Typography.Text>
-                  <Slider
+                  <Slider ariaLabelForHandle={t('background.blur')}
                     min={0}
                     max={30}
                     value={setting.blur}
@@ -249,7 +249,7 @@ export function BackgroundSettingsPanel() {
               <Col xs={24} md={8}>
                 <div className="background-control-row">
                   <Typography.Text>{t('background.overlay')}</Typography.Text>
-                  <Slider
+                  <Slider ariaLabelForHandle={t('background.overlay')}
                     min={0}
                     max={1}
                     step={0.01}

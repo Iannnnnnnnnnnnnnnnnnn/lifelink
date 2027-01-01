@@ -1,5 +1,8 @@
-import { ReloadOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Avatar, Button, Card, Descriptions, Empty, Input, message, Modal, Popconfirm, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { SpaceMemories } from '../components/SpaceMemories';
+import { MonthReview } from '../components/MonthReview';
+import dayjs from 'dayjs';
+import { MoreOutlined, ReloadOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, Avatar, Button, Card, Descriptions, Dropdown, Empty, Input, message, Modal, Popconfirm, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +46,8 @@ export function RelationshipDetail() {
   const [pageError, setPageError] = useState<PageErrorType | null>(null);
   const [nicknameModalOpen, setNicknameModalOpen] = useState(false);
   const [nickname, setNickname] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [modal, dialogs] = Modal.useModal();
   const [actionLoading, setActionLoading] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -57,6 +62,7 @@ export function RelationshipDetail() {
         getRelationshipDetail(relationshipId),
         getRelationshipMembers(relationshipId),
       ]);
+      setRevision((value) => value + 1);
       setDetail(detailResponse.data.data);
       setMembers(membersResponse.data.data);
       setPageError(null);
@@ -181,61 +187,31 @@ export function RelationshipDetail() {
     return <Tag color={getRoleColor(role)}>{getRoleLabel(t, role)}</Tag>;
   };
 
+  const actions = (member: RelationshipMember) => {
+    if (member.userId === user?.id) return <Button onClick={openNicknameModal}>{t('member.editNickname')}</Button>;
+    if (!isOwner || member.role === 'OWNER') return null;
+    const admin = member.role === 'ADMIN';
+    return <Dropdown trigger={['click']} menu={{ items: [
+      { key: 'role', label: t(admin ? 'member.removeAdmin' : 'member.setAdmin'),
+        onClick: () => handleRoleChange(member, admin ? 'MEMBER' : 'ADMIN') },
+      { key: 'owner', label: t('member.transferOwner'), onClick: () => modal.confirm({
+        title: t('member.confirmTransfer'), content: member.username, onOk: () => handleTransferOwner(member),
+      }) },
+      { key: 'remove', danger: true, label: t('member.removeMember'), onClick: () => modal.confirm({
+        title: t('member.confirmRemove'), content: member.username, onOk: () => handleRemoveMember(member),
+      }) },
+    ] }}>
+      <Button loading={actionLoading} icon={<MoreOutlined />} aria-label={t('menu.more')} />
+    </Dropdown>;
+  };
+
   const columns: ColumnsType<RelationshipMember> = [
-    {
-      title: t('relationship.user'),
-      dataIndex: 'username',
-      render: (_, member) => (
-        <Space>
-          <Avatar src={member.avatarUrl} icon={<UserOutlined />} />
-          <span>{member.username}</span>
-        </Space>
-      ),
-    },
+    { title: t('relationship.user'), render: (_, member) => <Space>
+      <Avatar src={member.avatarUrl} icon={<UserOutlined />} />{member.username}</Space> },
     { title: t('member.nickname'), dataIndex: 'nickname', render: (value) => value || '-' },
     { title: t('member.role'), dataIndex: 'role', render: renderRole },
     { title: t('relationship.joinedAt'), dataIndex: 'joinedAt', render: (value) => formatDateTime(value, t, i18n.resolvedLanguage) },
-    {
-      title: t('common.edit'),
-      key: 'actions',
-      render: (_, member) => {
-        const isSelf = member.userId === user?.id;
-        const canOperateMember = isOwner && !isSelf && member.role !== 'OWNER';
-        return (
-          <Space wrap>
-            {isSelf && (
-              <Button size="small" onClick={openNicknameModal}>
-                {t('member.editNickname')}
-              </Button>
-            )}
-            {canOperateMember && member.role === 'MEMBER' && (
-              <Button size="small" onClick={() => handleRoleChange(member, 'ADMIN')} loading={actionLoading}>
-                {t('member.setAdmin')}
-              </Button>
-            )}
-            {canOperateMember && member.role === 'ADMIN' && (
-              <Button size="small" onClick={() => handleRoleChange(member, 'MEMBER')} loading={actionLoading}>
-                {t('member.removeAdmin')}
-              </Button>
-            )}
-            {canOperateMember && (
-              <Popconfirm title={t('member.confirmTransfer')} onConfirm={() => handleTransferOwner(member)}>
-                <Button size="small" loading={actionLoading}>
-                  {t('member.transferOwner')}
-                </Button>
-              </Popconfirm>
-            )}
-            {canOperateMember && (
-              <Popconfirm title={t('member.confirmRemove')} onConfirm={() => handleRemoveMember(member)}>
-                <Button size="small" danger loading={actionLoading}>
-                  {t('member.removeMember')}
-                </Button>
-              </Popconfirm>
-            )}
-          </Space>
-        );
-      },
-    },
+    { title: t('common.edit'), render: (_, member) => actions(member) },
   ];
 
   if (loading && !detail) {
@@ -259,23 +235,31 @@ export function RelationshipDetail() {
   return (
     <Space direction="vertical" size={16} className="page-wide">
       {contextHolder}
-      <div className="page-heading">
-        <div>
+      {dialogs}
+      <div className="space-identity">
+        <div className="space-title">
           <Typography.Title level={2}>{detail?.name || t('relationship.detail')}</Typography.Title>
-          {detail?.description && <Typography.Text type="secondary">{detail.description}</Typography.Text>}
+          <Button type="text" icon={<ReloadOutlined />} aria-label={t('common.refresh')} onClick={loadDetail} loading={loading} />
         </div>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={loadDetail} loading={loading}>
-            {t('common.refresh')}
-          </Button>
-          {canCreateInvite && (
-            <Button type="primary" icon={<ShareAltOutlined />} onClick={handleCreateInvite}>
-              {t('relationship.inviteCode')}
-            </Button>
-          )}
-        </Space>
+        <div className="identity-row">
+          <Space wrap>
+            <Avatar.Group max={{ count: 5 }}>
+              {members.map((member) => <Avatar key={member.userId} src={member.avatarUrl}
+                aria-label={member.nickname || member.username}>{(member.nickname || member.username)?.[0]}</Avatar>)}
+            </Avatar.Group>
+            {detail?.createdAt && dayjs(detail.createdAt).isValid() && <span>{t('review.age', {
+              count: dayjs().startOf('day').diff(dayjs(detail.createdAt).startOf('day'), 'day') + 1,
+            })}</span>}
+          </Space>
+          <Space wrap>
+            {activeTab === 'overview' && <>
+              <Button type="primary" onClick={() => navigate(`/daily/create?relationshipId=${relationshipId}`)}>{t('dashboard.createDaily')}</Button>
+              {detail?.type === 'COUPLE' && <Button onClick={() => navigate(`/relationships/${relationshipId}/dating-records?create=1`)}>{t('review.date')}</Button>}
+            </>}
+            {canCreateInvite && <Button icon={<ShareAltOutlined />} onClick={handleCreateInvite}>{t('relationship.inviteCode')}</Button>}
+          </Space>
+        </div>
       </div>
-
 
       {invite && (
         <Alert
@@ -302,6 +286,12 @@ export function RelationshipDetail() {
             label: t('relationship.overview'),
             children: (
               <Space direction="vertical" size={16} className="page-wide">
+                {detail && <SpaceMemories key={revision} space={relationshipId} />}
+                <Space wrap>
+                  <MonthReview space={relationshipId} />
+                  <Link to={`/relationships/${relationshipId}/timeline?view=photos`}>{t('review.photos')}</Link>
+                </Space>
+                <details className="space-tools"><summary>{t('review.tools')}</summary>
                 {detail && buildSpaceNavSections(t, location, detail).map((section) => (
                   <Card key={section.key} className="space-directory" title={section.label}>
                     <div className="space-directory-links">
@@ -314,7 +304,11 @@ export function RelationshipDetail() {
                     </div>
                   </Card>
                 ))}
-                <Card title={t('relationship.relationshipInfo')} loading={loading}>
+                </details>
+                <details className="space-tools"><summary>{t('relationship.relationshipInfo')}</summary>
+                {detail?.description && <p>{detail.description}</p>
+                }
+                <Card loading={loading}>
                   <Descriptions bordered column={1}>
                     <Descriptions.Item label={t('relationship.name')}>{detail?.name || '-'}</Descriptions.Item>
                     <Descriptions.Item label={t('relationship.type')}>{getRelationshipTypeLabel(t, detail?.type)}</Descriptions.Item>
@@ -323,6 +317,7 @@ export function RelationshipDetail() {
                     <Descriptions.Item label={t('relationship.createdAt')}>{formatDateTime(detail?.createdAt, t, i18n.resolvedLanguage)}</Descriptions.Item>
                   </Descriptions>
                 </Card>
+                </details>
               </Space>
             ),
           },
@@ -330,9 +325,20 @@ export function RelationshipDetail() {
             key: 'members',
             label: t('member.title'),
             children: (
-              <Card
-                title={t('member.title')}
-                extra={
+              <div className="member-area">
+                <Table className="member-table" rowKey="userId" columns={columns} dataSource={members}
+                  pagination={false} loading={loading} locale={{ emptyText: <Empty description={t('relationship.noMembers')} /> }} />
+                <div className="member-cards">
+                  {members.map((member) => <Card key={member.userId} size="small">
+                    <Space wrap>
+                      <Avatar src={member.avatarUrl}>{member.username?.[0]}</Avatar>
+                      <strong>{member.nickname || member.username}</strong>{renderRole(member.role)}
+                    </Space>
+                    <p>{member.username} · {formatDateTime(member.joinedAt, t, i18n.resolvedLanguage)}</p>
+                    {actions(member)}
+                  </Card>)}
+                </div>
+                <div className="exit-area">
                   <Space wrap>
                     <Popconfirm title={t('member.confirmLeave')} onConfirm={handleLeave}>
                       <Button danger loading={actionLoading}>
@@ -341,24 +347,14 @@ export function RelationshipDetail() {
                     </Popconfirm>
                     {isOwner && (
                       <Popconfirm title={t('member.confirmDissolve')} onConfirm={handleDissolve}>
-                        <Button danger type="primary" loading={actionLoading}>
+                        <Button danger loading={actionLoading}>
                           {t('member.dissolveSpace')}
                         </Button>
                       </Popconfirm>
                     )}
                   </Space>
-                }
-              >
-                <Table
-                  rowKey="userId"
-                  columns={columns}
-                  dataSource={members}
-                  pagination={false}
-                  loading={loading}
-                  scroll={{ x: 920 }}
-                  locale={{ emptyText: <Empty description={t('relationship.noMembers')} /> }}
-                />
-              </Card>
+                </div>
+              </div>
             ),
           },
         ]}

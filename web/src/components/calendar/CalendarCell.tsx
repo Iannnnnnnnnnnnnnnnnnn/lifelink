@@ -29,8 +29,10 @@ export function CalendarCell({ cell, language, isMobile, t, onSelect, onCreateEv
       ].filter(Boolean).join(' ')}
       onClick={() => onSelect(cell.date)}
       onDoubleClick={() => onCreateEvent(cell.date)}
-      aria-label={cell.key}
+      aria-pressed={cell.selected}
+      aria-current={cell.day?.isToday ? 'date' : undefined}
     >
+      <span className="sr-only">{cell.key}</span>
       <span className="calendar-cell-header">
         <span className={`day-number ${cell.day?.isToday ? 'today' : ''}`}>{cell.date.date()}</span>
         {cell.day?.isToday && <span className="today-label">{t('calendar.today')}</span>}

@@ -14,9 +14,9 @@
 }
 
 .daily-like-button.liked {
-  color: #9f607a;
-  border-color: rgba(159, 96, 122, 0.18);
-  background: rgba(185, 130, 157, 0.1);
+  color: var(--ll-primary-hover);
+  border-color: transparent;
+  background: var(--ll-primary-soft);
 }
 
 .daily-comment-card {
@@ -47,3 +47,6 @@
     flex-direction: column;
   }
 }
+
+.daily-interaction-actions .ant-btn { border: 0; background: var(--ll-surface-muted); }
+.daily-comment-item { padding-inline: 8px; }

@@ -1,6 +1,7 @@
 import { CloudUploadOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Descriptions, Drawer, Empty, Form, Input, Modal, Pagination, Popconfirm, Row, Select, Space, Spin, Statistic, Table, Tag, Typography, message } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import {
   createOfferQuestion,
@@ -48,18 +49,18 @@ ConcurrentHashMap<String, Object> map = new ConcurrentHashMap<>();
 
 ===END===`;
 
-const typeOptions: { value: OfferQuestionType; label: string }[] = [
-  { value: 'THEORY', label: '理论题' },
-  { value: 'ALGORITHM', label: '算法题' },
-];
-
-const difficultyOptions: { value: OfferDifficulty; label: string }[] = [
-  { value: 'EASY', label: '简单' },
-  { value: 'MEDIUM', label: '中等' },
-  { value: 'HARD', label: '困难' },
-];
-
 export function OfferQuestionBankPage() {
+  const { t } = useTranslation();
+  const typeOptions: { value: OfferQuestionType; label: string }[] = [
+    { value: 'THEORY', label: t('offer.theory') },
+    { value: 'ALGORITHM', label: t('offer.algorithm') },
+  ];
+
+  const difficultyOptions: { value: OfferDifficulty; label: string }[] = [
+    { value: 'EASY', label: t('offer.easy') },
+    { value: 'MEDIUM', label: t('offer.medium') },
+    { value: 'HARD', label: t('offer.hard') },
+  ];
   const { relationshipId: relationshipIdParam } = useParams();
   const relationshipId = Number(relationshipIdParam);
   const [form] = Form.useForm<OfferQuestionRequest>();
@@ -160,7 +161,7 @@ export function OfferQuestionBankPage() {
       } else {
         await createOfferQuestion(values);
       }
-      message.success(editingQuestion ? '题目已更新' : '题目已新增');
+      message.success(editingQuestion ? t('offer.updated') : t('offer.added'));
       setEditorOpen(false);
       setPage(1);
       await Promise.all([loadQuestions(), getOfferStatistics().then((response) => setStatistics(response.data.data))]);
@@ -175,7 +176,7 @@ export function OfferQuestionBankPage() {
 
   const removeQuestion = async (id: number) => {
     await deleteOfferQuestion(id);
-    message.success('题目已删除');
+    message.success(t('offer.removed'));
     if (questions.length === 1 && page > 1) {
       setPage(page - 1);
     } else {
@@ -185,7 +186,7 @@ export function OfferQuestionBankPage() {
 
   const previewImport = async () => {
     if (!importContent.trim()) {
-      message.warning('请先粘贴导入文本');
+      message.warning(t('offer.pasteFirst'));
       return;
     }
     setImporting(true);
@@ -205,7 +206,7 @@ export function OfferQuestionBankPage() {
     try {
       const response = await importOfferQuestions(importContent);
       setImportResult(response.data.data);
-      message.success(`导入完成：成功 ${response.data.data.imported} 道`);
+      message.success(t('offer.success', { count: response.data.data.imported }));
       await loadData();
     } finally {
       setImporting(false);
@@ -213,56 +214,56 @@ export function OfferQuestionBankPage() {
   };
 
   return (
-    <Space direction="vertical" size={16} className="page-wide">
+    <Space direction="vertical" size={16} className="page-wide offer-page">
       <div className="page-heading">
         <div>
-          <Typography.Title level={2}>Easy Offer 题库</Typography.Title>
-          <Typography.Text type="secondary">空间 1 的专属学习题库，仅该空间的有效成员可访问。</Typography.Text>
+          <Typography.Title level={2}>{t('offer.title')}</Typography.Title>
+          <Typography.Text type="secondary">{t('offer.intro')}</Typography.Text>
         </div>
         {canManage && <Space>
-          <Button icon={<CloudUploadOutlined />} onClick={() => setImportOpen(true)}>批量导入</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor()}>新增题目</Button>
+          <Button icon={<CloudUploadOutlined />} onClick={() => setImportOpen(true)}>{t('offer.batch')}</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor()}>{t('offer.add')}</Button>
         </Space>}
       </div>
 
       {pageError ? <ErrorState type={pageError} onRetry={loadData} /> : (
         <Spin spinning={loading}>
           <Row gutter={[16, 16]}>
-            <Col xs={12} md={6}><Card><Statistic title="总题数" value={statistics?.total ?? 0} /></Card></Col>
-            <Col xs={12} md={6}><Card><Statistic title="理论题" value={statistics?.theory ?? 0} /></Card></Col>
-            <Col xs={12} md={6}><Card><Statistic title="算法题" value={statistics?.algorithm ?? 0} /></Card></Col>
-            <Col xs={12} md={6}><Card><Statistic title="分类数量" value={statistics?.categories ?? 0} /></Card></Col>
+            <Col xs={12} md={6}><Card><Statistic title={t('offer.total')} value={statistics?.total ?? 0} /></Card></Col>
+            <Col xs={12} md={6}><Card><Statistic title={t('offer.theory')} value={statistics?.theory ?? 0} /></Card></Col>
+            <Col xs={12} md={6}><Card><Statistic title={t('offer.algorithm')} value={statistics?.algorithm ?? 0} /></Card></Col>
+            <Col xs={12} md={6}><Card><Statistic title={t('offer.categories')} value={statistics?.categories ?? 0} /></Card></Col>
           </Row>
 
           <Card>
             <Space wrap>
-              <Select allowClear placeholder="题库" value={bankId} onChange={(value) => { setBankId(value); setPage(1); }} options={banks.map((item) => ({ value: item.id, label: item.name }))} />
-              <Select value={type} onChange={(value) => { setType(value); setPage(1); }} options={typeOptions} />
-              <Select allowClear placeholder="分类" value={categoryId} onChange={(value) => { setCategoryId(value); setPage(1); }} options={filteredCategories.map((item) => ({ value: item.id, label: item.name }))} />
-              <Select allowClear placeholder="难度" value={difficulty} onChange={(value) => { setDifficulty(value); setPage(1); }} options={difficultyOptions} />
-              <Input allowClear prefix={<SearchOutlined />} placeholder="搜索题目、正文或答案" value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} />
+              <Select allowClear aria-label={t('offer.bank')} placeholder={t('offer.bank')} value={bankId} onChange={(value) => { setBankId(value); setPage(1); }} options={banks.map((item) => ({ value: item.id, label: item.name }))} />
+              <Select aria-label={t('offer.type')} value={type} onChange={(value) => { setType(value); setPage(1); }} options={typeOptions} />
+              <Select allowClear aria-label={t('offer.category')} placeholder={t('offer.category')} value={categoryId} onChange={(value) => { setCategoryId(value); setPage(1); }} options={filteredCategories.map((item) => ({ value: item.id, label: item.name }))} />
+              <Select allowClear aria-label={t('offer.level')} placeholder={t('offer.level')} value={difficulty} onChange={(value) => { setDifficulty(value); setPage(1); }} options={difficultyOptions} />
+              <Input allowClear prefix={<SearchOutlined />} placeholder={t('offer.search')} value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} />
             </Space>
           </Card>
 
           <Space direction="vertical" size={12} className="full-width">
-            {questions.length === 0 ? <Empty description="暂无匹配题目" /> : questions.map((question) => {
+            {questions.length === 0 ? <Empty description={t('offer.empty')} /> : questions.map((question) => {
               const category = categories.find((item) => item.id === question.categoryId);
               const bank = banks.find((item) => item.id === question.bankId);
-              return <Card key={question.id} hoverable onClick={() => setSelectedQuestion(question)}>
+              return <Card key={question.id} className="offer-question" hoverable onClick={() => setSelectedQuestion(question)}>
                 <Space direction="vertical" size={8} className="full-width">
                   <Space wrap>
-                    <Typography.Title level={4} className="no-margin">{question.title}</Typography.Title>
-                    <Tag color={question.type === 'THEORY' ? 'blue' : 'purple'}>{question.type === 'THEORY' ? '理论题' : '算法题'}</Tag>
-                    <Tag>{category?.name || '未分类'}</Tag>
+                    <Typography.Title level={4} className="no-margin"><button className="question-title" type="button" onClick={(e) => { e.stopPropagation(); setSelectedQuestion(question); }}>{question.title}</button></Typography.Title>
+                    <Tag color={question.type === 'THEORY' ? 'blue' : 'purple'}>{question.type === 'THEORY' ? t('offer.theory') : t('offer.algorithm')}</Tag>
+                    <Tag>{category?.name || t('offer.uncategorized')}</Tag>
                     <Tag color={question.difficulty === 'HARD' ? 'red' : question.difficulty === 'MEDIUM' ? 'orange' : 'green'}>{difficultyOptions.find((item) => item.value === question.difficulty)?.label}</Tag>
                   </Space>
                   <Typography.Paragraph ellipsis={{ rows: 2 }}>{question.content}</Typography.Paragraph>
-                  <Space className="full-width" style={{ justifyContent: 'space-between' }}>
+                  <Space wrap className="full-width" style={{ justifyContent: 'space-between' }}>
                     <Typography.Text type="secondary">{bank?.name}{question.source ? ` · ${question.source}` : ''}</Typography.Text>
                     {canManage && <Space onClick={(event) => event.stopPropagation()}>
-                      <Button type="link" icon={<EditOutlined />} onClick={() => openEditor(question)}>编辑</Button>
-                      <Popconfirm title="删除题目" description="删除后无法恢复。" okButtonProps={{ danger: true }} onConfirm={() => removeQuestion(question.id)}>
-                        <Button type="link" danger icon={<DeleteOutlined />}>删除</Button>
+                      <Button type="link" icon={<EditOutlined />} onClick={() => openEditor(question)}>{t('common.edit')}</Button>
+                      <Popconfirm title={t('offer.remove')} description={t('offer.confirm')} okButtonProps={{ danger: true }} onConfirm={() => removeQuestion(question.id)}>
+                        <Button type="link" danger icon={<DeleteOutlined />}>{t('common.delete')}</Button>
                       </Popconfirm>
                     </Space>}
                   </Space>
@@ -276,39 +277,39 @@ export function OfferQuestionBankPage() {
 
       <Drawer title={selectedQuestion?.title} open={Boolean(selectedQuestion)} onClose={() => setSelectedQuestion(undefined)} width={720}>
         {selectedQuestion && <Descriptions column={1} bordered size="small">
-          <Descriptions.Item label="题型">{selectedQuestion.type === 'THEORY' ? '理论题' : '算法题'}</Descriptions.Item>
-          <Descriptions.Item label="难度">{difficultyOptions.find((item) => item.value === selectedQuestion.difficulty)?.label}</Descriptions.Item>
-          <Descriptions.Item label="题目"><Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{selectedQuestion.content}</Typography.Paragraph></Descriptions.Item>
-          <Descriptions.Item label="答案"><Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{selectedQuestion.answer}</Typography.Paragraph></Descriptions.Item>
-          {selectedQuestion.source && <Descriptions.Item label="来源">{selectedQuestion.source}</Descriptions.Item>}
-          {selectedQuestion.remark && <Descriptions.Item label="备注">{selectedQuestion.remark}</Descriptions.Item>}
+          <Descriptions.Item label={t('offer.type')}>{selectedQuestion.type === 'THEORY' ? t('offer.theory') : t('offer.algorithm')}</Descriptions.Item>
+          <Descriptions.Item label={t('offer.level')}>{difficultyOptions.find((item) => item.value === selectedQuestion.difficulty)?.label}</Descriptions.Item>
+          <Descriptions.Item label={t('offer.question')}><Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{selectedQuestion.content}</Typography.Paragraph></Descriptions.Item>
+          <Descriptions.Item label={t('offer.answer')}><Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{selectedQuestion.answer}</Typography.Paragraph></Descriptions.Item>
+          {selectedQuestion.source && <Descriptions.Item label={t('offer.source')}>{selectedQuestion.source}</Descriptions.Item>}
+          {selectedQuestion.remark && <Descriptions.Item label={t('offer.note')}>{selectedQuestion.remark}</Descriptions.Item>}
         </Descriptions>}
       </Drawer>
 
-      <Modal title={editingQuestion ? '编辑题目' : '新增题目'} open={editorOpen} width={760} confirmLoading={saving} okText="保存" cancelText="取消" onCancel={() => setEditorOpen(false)} onOk={() => form.submit()}>
+      <Modal title={editingQuestion ? t('offer.edit') : t('offer.add')} open={editorOpen} width={760} confirmLoading={saving} okText={t('common.save')} cancelText={t('common.cancel')} onCancel={() => setEditorOpen(false)} onOk={() => form.submit()}>
         <Form form={form} layout="vertical" onFinish={saveQuestion} onValuesChange={(changed) => {
           if (changed.bankId || changed.type) {
             form.setFieldValue('categoryId', undefined);
           }
         }}>
           <Row gutter={12}>
-            <Col span={8}><Form.Item label="题库" name="bankId" rules={[{ required: true, message: '请选择题库' }]}><Select options={banks.map((item) => ({ value: item.id, label: item.name }))} /></Form.Item></Col>
-            <Col span={8}><Form.Item label="题型" name="type" rules={[{ required: true }]}><Select options={typeOptions} /></Form.Item></Col>
-            <Col span={8}><Form.Item label="难度" name="difficulty" rules={[{ required: true }]}><Select options={difficultyOptions} /></Form.Item></Col>
+            <Col span={8}><Form.Item label={t('offer.bank')} name="bankId" rules={[{ required: true, message: t('offer.selectBank') }]}><Select options={banks.map((item) => ({ value: item.id, label: item.name }))} /></Form.Item></Col>
+            <Col span={8}><Form.Item label={t('offer.type')} name="type" rules={[{ required: true }]}><Select options={typeOptions} /></Form.Item></Col>
+            <Col span={8}><Form.Item label={t('offer.level')} name="difficulty" rules={[{ required: true }]}><Select options={difficultyOptions} /></Form.Item></Col>
           </Row>
           <Form.Item noStyle shouldUpdate={(previous, current) => previous.bankId !== current.bankId || previous.type !== current.type}>
-            {({ getFieldValue }) => <Form.Item label="分类" name="categoryId" rules={[{ required: true, message: '请选择分类' }]}><Select options={categories.filter((item) => item.bankId === getFieldValue('bankId') && item.type === getFieldValue('type')).map((item) => ({ value: item.id, label: item.name }))} /></Form.Item>}
+            {({ getFieldValue }) => <Form.Item label={t('offer.category')} name="categoryId" rules={[{ required: true, message: t('offer.selectCategory') }]}><Select options={categories.filter((item) => item.bankId === getFieldValue('bankId') && item.type === getFieldValue('type')).map((item) => ({ value: item.id, label: item.name }))} /></Form.Item>}
           </Form.Item>
-          <Form.Item label="标题" name="title" rules={[{ required: true, whitespace: true, message: '请输入标题' }]}><Input maxLength={255} /></Form.Item>
-          <Form.Item label="题目内容" name="content" rules={[{ required: true, whitespace: true, message: '请输入题目内容' }]}><Input.TextArea rows={5} /></Form.Item>
-          <Form.Item label="答案" name="answer" rules={[{ required: true, whitespace: true, message: '请输入答案' }]}><Input.TextArea rows={7} /></Form.Item>
-          <Form.Item label="来源" name="source"><Input maxLength={100} /></Form.Item>
-          <Form.Item label="备注" name="remark"><Input.TextArea rows={2} maxLength={500} /></Form.Item>
+          <Form.Item label={t('offer.heading')} name="title" rules={[{ required: true, whitespace: true, message: t('offer.enterTitle') }]}><Input maxLength={255} /></Form.Item>
+          <Form.Item label={t('offer.content')} name="content" rules={[{ required: true, whitespace: true, message: t('offer.enterContent') }]}><Input.TextArea rows={5} /></Form.Item>
+          <Form.Item label={t('offer.answer')} name="answer" rules={[{ required: true, whitespace: true, message: t('offer.enterAnswer') }]}><Input.TextArea rows={7} /></Form.Item>
+          <Form.Item label={t('offer.source')} name="source"><Input maxLength={100} /></Form.Item>
+          <Form.Item label={t('offer.note')} name="remark"><Input.TextArea rows={2} maxLength={500} /></Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title="批量导入题目"
+        title={t('offer.batchTitle')}
         open={importOpen}
         width={960}
         footer={null}
@@ -318,36 +319,37 @@ export function OfferQuestionBankPage() {
           <Alert
             type="info"
             showIcon
-            message="导入规则"
-            description="使用明确的题目块格式。bank 可填 Java、Python、前端，省略时默认 Java；不存在的分类会自动创建。预览不会写库，同一题库、同一题型下的同标题题目会跳过。"
+            message={t('offer.rules')}
+            description={t('offer.rulesHint')}
           />
-          <Card size="small" title="导入文本" extra={<Button type="link" onClick={() => { setImportContent(IMPORT_EXAMPLE); setImportResult(undefined); }}>填入示例</Button>}>
-            <Input.TextArea rows={16} value={importContent} placeholder="粘贴题目文本" onChange={(event) => { setImportContent(event.target.value); setImportResult(undefined); }} />
-            <Space style={{ marginTop: 12 }}>
-              <Button type="primary" loading={importing} onClick={previewImport}>预览并校验</Button>
-              <Button icon={<CloudUploadOutlined />} loading={importing} disabled={!importResult || importResult.valid === 0} onClick={executeImport}>确认导入有效题目</Button>
+          <Card size="small" title={t('offer.importText')} extra={<Button type="link" onClick={() => { setImportContent(IMPORT_EXAMPLE); setImportResult(undefined); }}>{t('offer.example')}</Button>}>
+            <Input.TextArea rows={16} value={importContent} placeholder={t('offer.paste')} onChange={(event) => { setImportContent(event.target.value); setImportResult(undefined); }} />
+            <Space wrap style={{ marginTop: 12 }}>
+              <Button type="primary" loading={importing} onClick={previewImport}>{t('offer.preview')}</Button>
+              <Button icon={<CloudUploadOutlined />} loading={importing} disabled={!importResult || importResult.valid === 0} onClick={executeImport}>{t('offer.submit')}</Button>
             </Space>
           </Card>
-          {importResult && <Card size="small" title="导入预览">
+          {importResult && <Card size="small" title={t('offer.previewTitle')}>
             <Space wrap style={{ marginBottom: 12 }}>
-              <Tag>总计 {importResult.total}</Tag>
-              <Tag color="blue">有效 {importResult.valid}</Tag>
-              <Tag color="orange">重复 {importResult.duplicate}</Tag>
-              <Tag color="red">失败 {importResult.invalid}</Tag>
-              {importResult.imported > 0 && <Tag color="green">已写入 {importResult.imported}</Tag>}
+              <Tag>{t('offer.count')} {importResult.total}</Tag>
+              <Tag color="blue">{t('offer.valid')} {importResult.valid}</Tag>
+              <Tag color="orange">{t('offer.duplicate')} {importResult.duplicate}</Tag>
+              <Tag color="red">{t('offer.invalid')} {importResult.invalid}</Tag>
+              {importResult.imported > 0 && <Tag color="green">{t('offer.saved')} {importResult.imported}</Tag>}
             </Space>
             <Table
               rowKey="index"
+              scroll={{ x: 760 }}
               size="small"
               pagination={false}
               dataSource={importResult.questions}
               columns={[
                 { title: '#', dataIndex: 'index', width: 56 },
-                { title: '标题', dataIndex: 'title', render: (value) => value || '—' },
-                { title: '题库', dataIndex: 'bank', width: 100 },
-                { title: '分类', dataIndex: 'category', width: 130 },
-                { title: '状态', dataIndex: 'status', width: 120, render: (status) => <Tag color={status === 'INVALID' ? 'red' : status === 'DUPLICATE' ? 'orange' : status === 'IMPORTED' ? 'green' : 'blue'}>{status === 'INVALID' ? '失败' : status === 'DUPLICATE' ? '已存在，跳过' : status === 'IMPORTED' ? '已导入' : '有效'}</Tag> },
-                { title: '原因', dataIndex: 'errors', render: (errors?: string[]) => errors?.join('；') || '—' },
+                { title: t('offer.heading'), dataIndex: 'title', render: (value) => value || '—' },
+                { title: t('offer.bank'), dataIndex: 'bank', width: 100 },
+                { title: t('offer.category'), dataIndex: 'category', width: 130 },
+                { title: t('offer.status'), dataIndex: 'status', width: 120, render: (status) => <Tag color={status === 'INVALID' ? 'red' : status === 'DUPLICATE' ? 'orange' : status === 'IMPORTED' ? 'green' : 'blue'}>{status === 'INVALID' ? t('offer.invalid') : status === 'DUPLICATE' ? t('offer.skipped') : status === 'IMPORTED' ? t('offer.imported') : t('offer.valid')}</Tag> },
+                { title: t('offer.reason'), dataIndex: 'errors', render: (errors?: string[]) => errors?.join('；') || '—' },
               ]}
             />
           </Card>}

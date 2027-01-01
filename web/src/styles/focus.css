@@ -14,7 +14,7 @@
 
 .focus-hero-copy h1 {
   margin-bottom: 6px !important;
-  font-size: clamp(25px, 3vw, 32px) !important;
+  font-size: var(--ll-page-size) !important;
   margin-top: 0;
   line-height: 1.12;
 }
@@ -24,19 +24,12 @@
   color: var(--ll-text-muted);
 }
 
-.focus-timer-card,
-.focus-panel {
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
-  transition: transform 220ms ease, box-shadow 220ms ease;
+.focus-timer-card {
+  height: 100%;
+  background: radial-gradient(ellipse at center, var(--ll-surface) 30%, var(--ll-tint));
 }
-
-.focus-timer-card:hover,
-.focus-panel:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 22px 60px rgba(15, 23, 42, 0.11);
-}
-
+.focus-timer-card > .ant-card-body { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+.focus-timer-card .ant-progress { max-width: 100%; }
 .focus-phase-row,
 .focus-panel-title {
   display: flex;
@@ -44,6 +37,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .focus-timer-wrap {
@@ -66,8 +60,9 @@
 
 .focus-countdown span {
   font-variant-numeric: tabular-nums;
-  font-size: clamp(54px, 10vw, 96px);
-  font-weight: 700;
+  font-size: clamp(46px, 9vw, 70px);
+  font-weight: 400;
+  letter-spacing: -.05em;
   line-height: 1;
   color: var(--ll-text);
 }
@@ -102,7 +97,7 @@
 .focus-stat-grid div {
   padding: 14px;
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.035);
+  background: var(--ll-surface-muted);
 }
 
 .focus-stat-grid strong {
@@ -119,6 +114,9 @@
 }
 
 .focus-room-mini {
+  width: 100%;
+  border: none;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -126,7 +124,7 @@
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.035);
+  background: var(--ll-surface-muted);
   cursor: pointer;
 }
 
@@ -136,7 +134,7 @@
   align-items: center;
   padding: 14px;
   border-radius: 18px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--ll-primary) 8%, transparent), rgba(79, 159, 107, 0.08));
+  background: var(--ll-count-bg);
 }
 
 .focus-room-header .anticon {

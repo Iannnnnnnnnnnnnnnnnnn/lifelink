@@ -27,7 +27,7 @@
 
 .activity-text {
   margin-bottom: 6px !important;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .activity-meta {
@@ -41,3 +41,8 @@
     flex-direction: column;
   }
 }
+
+.app-content .activity-timeline-card .activity-item-card { background: transparent; border-radius: 0; }
+.activity-timeline-card .ant-timeline { max-width: 840px; margin: 16px auto; }
+.activity-actor { overflow-wrap: anywhere; min-width: 0; }
+.activity-actor .ant-avatar { flex-shrink: 0; }

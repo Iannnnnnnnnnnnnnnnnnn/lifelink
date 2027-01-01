@@ -119,7 +119,6 @@ export function FocusHome() {
         const nextSettings = settingsResult.value.data.data;
         setSettings(nextSettings);
         setPlannedMinutes(nextSettings.focusMinutes);
-        settingsForm.setFieldsValue(nextSettings);
       }
       if (currentResult.status === 'fulfilled') {
         setSession(currentResult.value.data.data);
@@ -357,15 +356,16 @@ export function FocusHome() {
             </div>
             <div className="focus-timer-wrap">
               <Progress
+                aria-label={t('focusRewards.timer')}
                 type="circle"
                 percent={progressPercent}
                 size={isMobile ? 260 : 320}
-                strokeWidth={4}
+                strokeWidth={3}
                 showInfo={false}
                 strokeColor="var(--ll-primary)"
-                trailColor="rgba(0,0,0,0.06)"
+                trailColor="var(--ll-bg-soft)"
               />
-              <div className="focus-countdown">
+              <div className="focus-countdown" role="timer">
                 <span>{session ? formatSeconds(displaySeconds) : `${plannedMinutes}:00`}</span>
                 <small>{session ? t(`focus.phase.${session.phase}`) : t('focus.ready')}</small>
               </div>
@@ -408,7 +408,7 @@ export function FocusHome() {
                 <Select
                   allowClear
                   className="full-width"
-                  placeholder={t('focus.chooseSpace')}
+                  aria-label={t('focus.chooseSpace')} placeholder={t('focus.chooseSpace')}
                   value={selectedRelationshipId}
                   options={relationships.map((item) => ({ value: item.id, label: item.name }))}
                   onChange={(value) => {
@@ -419,17 +419,22 @@ export function FocusHome() {
                 <Select
                   allowClear
                   className="full-width"
-                  placeholder={t('focus.noTask')}
+                  aria-label={t('focus.noTask')} placeholder={t('focus.noTask')}
                   value={selectedTodoId}
                   options={todos.map((item) => ({ value: item.id, label: item.title }))}
                   onChange={setSelectedTodoId}
                 />
                 <Select
+                  aria-label={t('focusRewards.timer')}
                   value={phase}
                   options={phaseOptions.map((item) => ({ value: item, label: t(`focus.phase.${item}`) }))}
                   onChange={setPhase}
                 />
-                <InputNumber min={1} max={240} value={plannedMinutes} addonAfter={t('focus.minutes')} onChange={(value) => setPlannedMinutes(Number(value || 1))} />
+                <Space>
+                  <InputNumber min={1} max={240} value={plannedMinutes} aria-label={t('focus.minutes')}
+                    onChange={(value) => setPlannedMinutes(Number(value || 1))} />
+                  <Typography.Text type="secondary">{t('focus.minutes')}</Typography.Text>
+                </Space>
                 <Input.TextArea rows={3} value={note} maxLength={200} placeholder={t('focus.notePlaceholder')} onChange={(event) => setNote(event.target.value)} />
               </Space>
             </Card>
@@ -442,16 +447,16 @@ export function FocusHome() {
               <Select
                 mode="multiple"
                 className="full-width"
-                placeholder={t('focus.inviteMembers')}
+                aria-label={t('focus.inviteMembers')} placeholder={t('focus.inviteMembers')}
                 value={inviteUserIds}
                 options={members.map((item) => ({ value: item.userId, label: item.nickname || item.username }))}
                 onChange={setInviteUserIds}
               />
               {room && (
-                <div className="focus-room-mini" onClick={() => setRoomOpen(true)}>
+                <button type="button" className="focus-room-mini" onClick={() => setRoomOpen(true)}>
                   <Typography.Text strong>{room.title}</Typography.Text>
                   <Tag>{t(`focus.roomStatus.${room.status}`)}</Tag>
-                </div>
+                </button>
               )}
             </Card>
           </Space>
@@ -508,6 +513,7 @@ export function FocusHome() {
 
       <Modal
         open={settingsOpen}
+        afterOpenChange={(visible) => { if (visible && settings) settingsForm.setFieldsValue(settings); }}
         title={t('focus.settings')}
         okText={t('common.save')}
         cancelText={t('common.cancel')}
@@ -515,7 +521,7 @@ export function FocusHome() {
         onCancel={() => setSettingsOpen(false)}
         confirmLoading={actionLoading}
       >
-        <Form form={settingsForm} layout="vertical">
+        <Form form={settingsForm} initialValues={settings ?? undefined} layout="vertical">
           <Row gutter={12}>
             <Col span={12}><Form.Item name="focusMinutes" label={t('focus.focusMinutes')}><InputNumber min={1} max={240} /></Form.Item></Col>
             <Col span={12}><Form.Item name="shortBreakMinutes" label={t('focus.shortBreakMinutes')}><InputNumber min={1} max={120} /></Form.Item></Col>

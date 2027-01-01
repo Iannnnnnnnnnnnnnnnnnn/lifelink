@@ -149,7 +149,7 @@ export function buildDayPills(day: CalendarDay | undefined, t: TFunction, langua
   focusItems.slice(0, 2).forEach((item, index) => add(item.type, `focus-${item.type}-${item.id || index}`, getDisplayTitle(item, language)));
 
   const customEvents = day.items.filter((item) => item.type === 'CUSTOM_EVENT');
-  customEvents.forEach((item) => add('CUSTOM_EVENT', `event-${item.id}`, getDisplayTitle(item, language)));
+  customEvents.forEach((item) => add('CUSTOM_EVENT', `event-${item.targetType}-${item.id}`, getDisplayTitle(item, language)));
 
   return { pills, moreCount: Math.max(0, day.items.length - pills.length) };
 }

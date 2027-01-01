@@ -135,7 +135,7 @@ public class AnniversaryServiceImpl implements AnniversaryService {
         if (StringUtils.hasText(keyword)) {
             wrapper.and(item -> item.like(Anniversary::getTitle, keyword).or().like(Anniversary::getDescription, keyword));
         }
-        wrapper.orderByDesc(Anniversary::getCreatedAt);
+        wrapper.orderByDesc(Anniversary::getCreatedAt).orderByDesc(Anniversary::getId);
 
         LocalDate today = LocalDate.now();
         List<AnniversaryResponse> responses = new ArrayList<AnniversaryResponse>();

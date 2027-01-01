@@ -9,11 +9,15 @@ export interface DatingRecordPayload {
 
 export interface CreateDatingRecordPayload extends DatingRecordPayload {
   relationshipId: number;
+  dailyPostId?: number;
+  calendarEventId?: number;
 }
 
 export interface DatingRecord {
   id: number;
   relationshipId: number;
+  dailyPostId?: number;
+  calendarEventId?: number;
   relationshipName?: string;
   sequenceNumber: number;
   datingDate: string;

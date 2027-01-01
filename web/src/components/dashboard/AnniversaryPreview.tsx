@@ -30,9 +30,9 @@ export function AnniversaryPreview({ items, loading, onOpen }: AnniversaryPrevie
           className={`dashboard-anniversary-card dashboard-anniversary-${item.displayType.toLowerCase()}`}
           onClick={() => onOpen(item.id)}
         >
-          {item.backgroundUrl
-            ? <img src={item.backgroundUrl} alt="" />
-            : <span className="date-badge">{item.anniversaryDate.slice(5, 10).replace('-', '/')}</span>}
+          {item.backgroundUrl && <img src={item.backgroundUrl} alt="" />}
+          <time dateTime={item.anniversaryDate}>{item.anniversaryDate.slice(5, 10).replace('-', ' / ')}</time>
+          <strong aria-hidden="true">{item.dayCount}</strong>
           <span>{getAnniversaryDisplayText(item, t)}</span>
         </button>
       ))}

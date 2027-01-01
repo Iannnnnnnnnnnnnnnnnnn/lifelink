@@ -1,7 +1,7 @@
 package com.lifelink.todo.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lifelink.common.RecordPage;
 import com.lifelink.activity.service.SpaceActivityService;
 import com.lifelink.common.BusinessException;
 import com.lifelink.notification.service.NotificationService;
@@ -94,13 +94,13 @@ public class SpaceTodoServiceImpl implements SpaceTodoService {
         }
         wrapper.orderByAsc(SpaceTodo::getStatus)
                 .orderByAsc(SpaceTodo::getDueTime)
-                .orderByDesc(SpaceTodo::getCreatedAt);
+                .orderByDesc(SpaceTodo::getCreatedAt).orderByDesc(SpaceTodo::getId);
 
         long current = page == null || page < 1 ? 1L : page.longValue();
         long pageSize = size == null || size < 1 ? 20L : Math.min(size.longValue(), 100L);
-        Page<SpaceTodo> result = spaceTodoMapper.selectPage(new Page<SpaceTodo>(current, pageSize), wrapper);
+        List<SpaceTodo> result = spaceTodoMapper.selectList(wrapper.last(RecordPage.limit(current, pageSize)));
         List<SpaceTodoResponse> responses = new ArrayList<SpaceTodoResponse>();
-        for (SpaceTodo todo : result.getRecords()) {
+        for (SpaceTodo todo : result) {
             responses.add(toResponse(todo));
         }
         return responses;

@@ -1,4 +1,5 @@
-import { Image, List, Skeleton, Space, Tag, Typography } from 'antd';
+import { Link } from 'react-router-dom';
+import { List, Skeleton, Space, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { DailyPost } from '../../api/daily';
 import { formatDateTime } from '../../utils/date';
@@ -7,11 +8,10 @@ import { EmptyState } from '../decorations/EmptyState';
 interface RecentDailyListProps {
   items: DailyPost[];
   loading: boolean;
-  onOpen: (id: number) => void;
   onCreate: () => void;
 }
 
-export function RecentDailyList({ items, loading, onOpen, onCreate }: RecentDailyListProps) {
+export function RecentDailyList({ items, loading, onCreate }: RecentDailyListProps) {
   const { t, i18n } = useTranslation();
 
   if (loading) {
@@ -24,35 +24,35 @@ export function RecentDailyList({ items, loading, onOpen, onCreate }: RecentDail
 
   return (
     <List
-      className="dashboard-list"
+      className="dashboard-list dashboard-journal"
       dataSource={items.slice(0, 3)}
       renderItem={(post) => (
-        <List.Item className="dashboard-list-item clickable-list-item"
-          role="link" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') onOpen(post.id); }}
-          onClick={() => onOpen(post.id)}>
-          <List.Item.Meta
-            title={
-              <Space wrap>
-                <Typography.Text strong>{post.username}</Typography.Text>
-                {post.mood && <Tag color="pink">{post.mood}</Tag>}
-              </Space>
-            }
-            description={
-              <Space direction="vertical" size={8} className="full-width">
-                <Typography.Paragraph ellipsis={{ rows: 2 }} className="list-description">
-                  {post.content}
-                </Typography.Paragraph>
-                {post.images?.length > 0 && (
-                  <Space size={6}>
-                    {post.images.slice(0, 3).map((image) => (
-                      <Image key={image.fileId} src={image.url} alt={image.originalName} width={46} height={46} preview={false} className="dashboard-thumb" />
-                    ))}
-                  </Space>
-                )}
-                <Typography.Text type="secondary">{formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
-              </Space>
-            }
-          />
+        <List.Item className="dashboard-list-item clickable-list-item">
+          <Link className="preview-link" to={`/daily/${post.id}`}>
+            <List.Item.Meta
+              title={
+                <Space wrap>
+                  <Typography.Text strong>{post.username}</Typography.Text>
+                  {post.mood && <Tag color="default">{post.mood}</Tag>}
+                </Space>
+              }
+              description={
+                <Space direction="vertical" size={8} className="full-width">
+                  <Typography.Paragraph ellipsis={{ rows: 2 }} className="list-description">
+                    {post.content}
+                  </Typography.Paragraph>
+                  {post.images?.length > 0 && (
+                    <div className="dashboard-photos">
+                      {post.images.slice(0, 3).map((image) => (
+                        <img loading="lazy" key={image.sortOrder} src={image.url} alt={image.originalName} />
+                      ))}
+                    </div>
+                  )}
+                  <Typography.Text type="secondary">{formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
+                </Space>
+              }
+            />
+          </Link>
         </List.Item>
       )}
     />

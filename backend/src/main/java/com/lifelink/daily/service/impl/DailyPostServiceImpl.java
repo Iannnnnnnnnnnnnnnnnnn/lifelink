@@ -1,7 +1,7 @@
 package com.lifelink.daily.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lifelink.common.RecordPage;
 import com.lifelink.activity.service.SpaceActivityService;
 import com.lifelink.common.BusinessException;
 import com.lifelink.daily.dto.CreateDailyPostRequest;
@@ -130,7 +130,7 @@ public class DailyPostServiceImpl implements DailyPostService {
     public List<DailyPostResponse> listPosts(Long relationshipId, Integer page, Integer size, Long userId) {
         LambdaQueryWrapper<DailyPost> wrapper = new LambdaQueryWrapper<DailyPost>()
                 .eq(DailyPost::getStatus, ACTIVE_STATUS)
-                .orderByDesc(DailyPost::getCreatedAt);
+                .orderByDesc(DailyPost::getCreatedAt).orderByDesc(DailyPost::getId);
 
         if (relationshipId != null) {
             requireRelationshipMember(relationshipId, userId);
@@ -145,12 +145,15 @@ public class DailyPostServiceImpl implements DailyPostService {
 
         long current = page == null || page < 1 ? 1L : page.longValue();
         long pageSize = size == null || size < 1 ? 10L : Math.min(size.longValue(), 50L);
-        Page<DailyPost> result = dailyPostMapper.selectPage(new Page<DailyPost>(current, pageSize), wrapper);
+        List<DailyPost> result = dailyPostMapper.selectList(wrapper.last(RecordPage.limit(current, pageSize)));
 
         List<DailyPostResponse> responses = new ArrayList<DailyPostResponse>();
-        for (DailyPost post : result.getRecords()) {
+        if (result.isEmpty()) return responses;
+        Map<Long, User> authors = userMapper.selectByIds(result.stream().map(DailyPost::getUserId).distinct().toList())
+                .stream().collect(Collectors.toMap(User::getId, user -> user));
+        for (DailyPost post : result) {
             Relationship relationship = relationshipMapper.selectById(post.getRelationshipId());
-            responses.add(toResponse(post, relationship, userId));
+            responses.add(toResponse(post, relationship, userId, authors.get(post.getUserId())));
         }
         return responses;
     }
@@ -194,14 +197,14 @@ public class DailyPostServiceImpl implements DailyPostService {
         return relationshipPermissionService.listActiveRelationshipIds(userId);
     }
 
-    private DailyPostResponse toResponse(DailyPost post, Relationship relationship, Long currentUserId) {
-        User user = userMapper.selectById(post.getUserId());
+    private DailyPostResponse toResponse(DailyPost post, Relationship relationship, Long currentUserId, User user) {
         return new DailyPostResponse(
                 post.getId(),
                 post.getRelationshipId(),
                 relationship == null ? null : relationship.getName(),
                 post.getUserId(),
                 user == null ? null : user.getUsername(),
+                user == null ? null : user.getAvatarUrl(),
                 post.getContent(),
                 post.getMood(),
                 post.getVisibility(),

@@ -1,3 +1,5 @@
+import { SourceDetail } from '../components/SourceDetail';
+import { RecordFooter, useRecordPages } from '../hooks/useRecordPages';
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, Card, Checkbox, DatePicker, Form, Input, List, message, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
 import type { CheckboxChangeEvent } from 'antd/es/checkbox';
@@ -21,7 +23,6 @@ import { EmptyState } from '../components/decorations/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { formatDateTime } from '../utils/date';
 import { getTodoPriorityColor, getTodoPriorityLabel, getTodoStatusColor, getTodoStatusLabel } from '../utils/display';
-import { getPageErrorType, PageErrorType } from '../utils/error';
 
 interface TodoFormValues {
   title: string;
@@ -42,33 +43,17 @@ export function SpaceTodoList() {
   const relationshipId = Number(params.relationshipId);
   const status = getTodoStatus(searchParams);
   const activeKeyword = searchParams.get('keyword')?.trim() || '';
-  const [todos, setTodos] = useState<SpaceTodo[]>([]);
+  const pages = useRecordPages<SpaceTodo>(`todos:${relationshipId}:${status}:${activeKeyword}`, 50,
+    async (page) => (await getSpaceTodos(relationshipId, {
+      status: status === 'ALL' ? undefined : status, keyword: activeKeyword || undefined, page, size: 50,
+    })).data.data);
+  const { items: todos, setItems: setTodos, loading, error: pageError, refresh: loadTodos } = pages;
   const [keyword, setKeyword] = useState(activeKeyword);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SpaceTodo | null>(null);
-  const [loading, setLoading] = useState(false);
   const [togglingIds, setTogglingIds] = useState<number[]>([]);
-  const [pageError, setPageError] = useState<PageErrorType | null>(null);
   const [form] = Form.useForm<TodoFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
-
-  const loadTodos = async () => {
-    setLoading(true);
-    try {
-      const response = await getSpaceTodos(relationshipId, {
-        status: status === 'ALL' ? undefined : status,
-        keyword: activeKeyword || undefined,
-        page: 1,
-        size: 50,
-      });
-      setTodos(response.data.data);
-      setPageError(null);
-    } catch (error) {
-      setPageError(getPageErrorType(error));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const openCreate = () => {
     setEditing(null);
@@ -164,12 +149,6 @@ export function SpaceTodoList() {
   };
 
   useEffect(() => {
-    if (relationshipId) {
-      loadTodos();
-    }
-  }, [relationshipId, status, activeKeyword]);
-
-  useEffect(() => {
     if (searchParams.get('create') !== '1') return;
     openCreate();
     const next = new URLSearchParams(searchParams);
@@ -184,6 +163,7 @@ export function SpaceTodoList() {
   return (
     <Space direction="vertical" size={16} className="page-wide">
       {contextHolder}
+      <SourceDetail spaceId={relationshipId} kind="todoId" />
       <div className="page-heading">
         <div>
           <Typography.Title level={2}>{t('todo.title')}</Typography.Title>
@@ -191,6 +171,7 @@ export function SpaceTodoList() {
         </div>
         <Space wrap className="filter-actions todo-toolbar">
           <Select
+            aria-label={t('relationship.status')}
             value={status}
             className="todo-status-filter"
             onChange={(value) => updateSearchParams({ status: value })}
@@ -217,10 +198,11 @@ export function SpaceTodoList() {
       </div>
 
       <Card className="todo-list-card">
-        {pageError ? (
+        {pageError && !todos.length ? (
           <ErrorState type={pageError} onRetry={loadTodos} />
         ) : (
           <List
+            footer={todos.length ? <RecordFooter {...pages} /> : undefined}
             loading={loading}
             dataSource={todos}
             locale={{ emptyText: <EmptyState description={t('todo.empty')} /> }}

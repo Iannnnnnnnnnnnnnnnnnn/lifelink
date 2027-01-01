@@ -4,6 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifelink.common.BusinessException;
+import com.lifelink.calendar.entity.CalendarEvent;
+import com.lifelink.calendar.mapper.CalendarEventMapper;
+import com.lifelink.daily.mapper.DailyPostMapper;
+import com.lifelink.daily.entity.DailyPost;
 import com.lifelink.dating.dto.CreateDatingRecordRequest;
 import com.lifelink.dating.dto.DatingRecordListResponse;
 import com.lifelink.dating.dto.DatingRecordResponse;
@@ -31,6 +35,8 @@ public class DatingRecordServiceImpl implements DatingRecordService {
     private static final String ACTIVE_STATUS = "ACTIVE";
     private static final String DELETED_STATUS = "DELETED";
 
+    private final DailyPostMapper posts;
+    private final CalendarEventMapper events;
     private final DatingRecordMapper datingRecordMapper;
     private final RelationshipMapper relationshipMapper;
     private final RelationshipPermissionService relationshipPermissionService;
@@ -42,7 +48,33 @@ public class DatingRecordServiceImpl implements DatingRecordService {
         relationshipPermissionService.requireActiveRelationshipMember(request.getRelationshipId(), userId);
         LocalDateTime now = LocalDateTime.now();
 
+        Long space = request.getRelationshipId();
+        if (request.getCalendarEventId() != null || request.getDailyPostId() != null) {
+            if (!"COUPLE".equals(relationshipPermissionService.requireActiveRelationship(space).getType())) {
+                throw new BusinessException(403, "Dating links require a couple space");
+            }
+        }
+        if (request.getCalendarEventId() != null) {
+            // Serialize submissions for the same plan, including those from another member.
+            CalendarEvent event = events.selectOne(new LambdaQueryWrapper<CalendarEvent>()
+                    .eq(CalendarEvent::getId, request.getCalendarEventId()).eq(CalendarEvent::getRelationshipId, space)
+                    .eq(CalendarEvent::getStatus, ACTIVE_STATUS).eq(CalendarEvent::getEventType, "APPOINTMENT")
+                    .last("FOR UPDATE"));
+            if (event == null) throw new BusinessException(404, "Appointment not found");
+            LocalDateTime end = event.getEndTime() != null ? event.getEndTime()
+                    : Boolean.TRUE.equals(event.getAllDay()) ? event.getStartTime().toLocalDate().plusDays(1).atStartOfDay() : event.getStartTime();
+            if (end.isAfter(now)) throw new BusinessException(400, "Appointment has not ended");
+            DatingRecord existing = datingRecordMapper.selectOne(new LambdaQueryWrapper<DatingRecord>()
+                    .eq(DatingRecord::getRelationshipId, space).eq(DatingRecord::getCalendarEventId, event.getId())
+                    .eq(DatingRecord::getStatus, ACTIVE_STATUS));
+            if (existing != null) return toResponse(existing, calculateSequenceNumber(existing));
+        }
+        if (request.getDailyPostId() != null && !visiblePost(request.getDailyPostId(), space)) {
+            throw new BusinessException(404, "Daily post not found");
+        }
         DatingRecord record = new DatingRecord();
+        record.setDailyPostId(request.getDailyPostId());
+        record.setCalendarEventId(request.getCalendarEventId());
         record.setRelationshipId(request.getRelationshipId());
         record.setDatingDate(request.getDatingDate());
         record.setActivities(writeActivities(normalizeActivities(request.getActivities())));
@@ -130,11 +162,18 @@ public class DatingRecordServiceImpl implements DatingRecordService {
         return count.intValue();
     }
 
+    private boolean visiblePost(Long postId, Long space) {
+        return postId != null && posts.exists(new LambdaQueryWrapper<DailyPost>()
+                .eq(DailyPost::getId, postId).eq(DailyPost::getRelationshipId, space).eq(DailyPost::getStatus, ACTIVE_STATUS));
+    }
+
     private DatingRecordResponse toResponse(DatingRecord record, int sequenceNumber) {
         Relationship relationship = relationshipMapper.selectById(record.getRelationshipId());
         return new DatingRecordResponse(
                 record.getId(),
                 record.getRelationshipId(),
+                visiblePost(record.getDailyPostId(), record.getRelationshipId()) ? record.getDailyPostId() : null,
+                record.getCalendarEventId(),
                 relationship == null ? null : relationship.getName(),
                 sequenceNumber,
                 record.getDatingDate(),

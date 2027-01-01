@@ -33,6 +33,11 @@ public class NotificationController {
         return Result.success(notificationService.listMyNotifications(readStatus, notificationType, page, size, loginUser.getId()));
     }
 
+    @GetMapping("/api/notifications/types")
+    public Result<List<String>> types(@AuthenticationPrincipal LoginUser user) {
+        return Result.success(notificationService.listTypes(user.getId()));
+    }
+
     @GetMapping("/api/notifications/unread-count")
     public Result<NotificationUnreadCountResponse> countUnread(@AuthenticationPrincipal LoginUser loginUser) {
         return Result.success(notificationService.countUnread(loginUser.getId()));

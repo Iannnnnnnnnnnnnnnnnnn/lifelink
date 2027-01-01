@@ -1,9 +1,10 @@
 import { Card, Form, Grid, message, Skeleton } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import type { RelationshipSummary } from '../../api/relationship';
+import { useOutletContext, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CalendarDay, CalendarDayItem } from '../../api/calendar';
 import { createCalendarEvent, deleteCalendarEvent, getCalendarMonth, updateCalendarEvent } from '../../api/calendar';
 import { createSpaceTodo } from '../../api/spaceTodo';
@@ -21,11 +22,16 @@ export function CalendarPage() {
   const params = useParams();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
+  const space = useOutletContext<RelationshipSummary>();
   const currentRelationshipId = Number(params.relationshipId);
-  const [calendarMonth, setCalendarMonth] = useState<Dayjs>(dayjs());
+  const [search, setSearch] = useSearchParams();
+  const initial = dayjs(search.get('date') || search.get('month') || undefined);
+  const selectedDate = initial.isValid() ? initial : dayjs();
+  const calendarMonth = selectedDate.startOf('month');
+  const drawerOpen = search.has('date');
+  const changeMonth = (month: Dayjs) => setSearch({ month: month.format('YYYY-MM') }, { replace: true });
   const [monthData, setMonthData] = useState<CalendarDay[]>([]);
-  const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs());
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const sequence = useRef(0);
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [todoModalOpen, setTodoModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarDayItem | null>(null);
@@ -52,6 +58,7 @@ export function CalendarPage() {
     if (!currentRelationshipId) {
       return;
     }
+    const ticket = ++sequence.current;
     setLoading(true);
     try {
       const response = await getCalendarMonth({
@@ -59,12 +66,13 @@ export function CalendarPage() {
         year: calendarMonth.year(),
         month: calendarMonth.month() + 1,
       });
+      if (ticket !== sequence.current) return;
       setMonthData(response.data.data.days);
       setPageError(null);
     } catch (error) {
-      setPageError(getPageErrorType(error));
+      if (ticket === sequence.current) setPageError(getPageErrorType(error));
     } finally {
-      setLoading(false);
+      if (ticket === sequence.current) setLoading(false);
     }
   };
 
@@ -73,19 +81,10 @@ export function CalendarPage() {
   }, [currentRelationshipId, calendarMonth.year(), calendarMonth.month()]);
 
   const handleSelectDate = (date: Dayjs) => {
-    setSelectedDate(date);
-    if (!date.isSame(calendarMonth, 'month')) {
-      setCalendarMonth(date.startOf('month'));
-    }
-    setDrawerOpen(true);
+    setSearch({ date: date.format('YYYY-MM-DD') }, { replace: true });
   };
 
-  const handleToday = () => {
-    const today = dayjs();
-    setCalendarMonth(today.startOf('month'));
-    setSelectedDate(today);
-    setDrawerOpen(true);
-  };
+  const handleToday = () => handleSelectDate(dayjs());
 
   const openCreateEvent = (date = selectedDate) => {
     setEditingEvent(null);
@@ -202,14 +201,19 @@ export function CalendarPage() {
   };
 
   const handleItemClick = (item: CalendarDayItem) => {
-    if (item.type === 'TODO' || item.type === 'TODO_DONE') {
-      navigate(`/relationships/${currentRelationshipId}/todos`);
+    if (item.targetType === 'DATING_RECORD') {
+      navigate(`/relationships/${currentRelationshipId}/dating-records?recordId=${item.targetId}`);
+    } else if (item.type === 'TODO' || item.type === 'TODO_DONE') {
+      navigate(`/relationships/${currentRelationshipId}/todos?todoId=${item.targetId || item.id}`);
     } else if (item.type === 'ANNIVERSARY' && item.targetId) {
       navigate(`/anniversaries/${item.targetId}`);
     } else if (item.type === 'DAILY_POST' && item.targetId) {
       navigate(`/daily/${item.targetId}`);
     } else if (item.type === 'TRANSACTION') {
-      navigate('/finance/transactions');
+      const query = new URLSearchParams({ scope: 'space', spaceId: String(currentRelationshipId),
+        month: item.date.slice(0, 7), transactionId: String(item.targetId || item.id) });
+      if (item.metadata?.accountBookId) query.set('accountBookId', String(item.metadata.accountBookId));
+      navigate(`/finance/transactions?${query}`);
     } else if (item.type === 'CYCLE_DAILY_REPORT') {
       navigate('/cycle-care/daily');
     } else if (item.type.startsWith('CYCLE_')) {
@@ -231,8 +235,8 @@ export function CalendarPage() {
         language={language}
         t={t}
         onToday={handleToday}
-        onPreviousMonth={() => setCalendarMonth((value) => value.subtract(1, 'month'))}
-        onNextMonth={() => setCalendarMonth((value) => value.add(1, 'month'))}
+        onPreviousMonth={() => changeMonth(calendarMonth.subtract(1, 'month'))}
+        onNextMonth={() => changeMonth(calendarMonth.add(1, 'month'))}
         onRefresh={loadMonth}
         onCreateEvent={() => openCreateEvent()}
       />
@@ -264,14 +268,16 @@ export function CalendarPage() {
         isMobile={isMobile}
         language={language}
         t={t}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => changeMonth(calendarMonth)}
         onCreateEvent={openCreateEvent}
         onCreateTodo={openCreateTodo}
         onItemClick={handleItemClick}
+        couple={space?.id === currentRelationshipId && space.type === 'COUPLE'}
       />
 
       <CalendarEventModal
         open={eventModalOpen}
+        couple={space?.id === currentRelationshipId && space.type === 'COUPLE'}
         editingEvent={editingEvent}
         form={eventForm}
         saving={savingEvent}

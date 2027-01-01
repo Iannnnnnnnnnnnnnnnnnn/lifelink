@@ -6,8 +6,8 @@ import { Avatar, Badge, Button, Drawer, Dropdown, Grid, Input, Select, Tooltip }
 import type { InputRef, MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { PixelHeart, Wordmark } from './Scene';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BrandMark, Wordmark } from './Scene';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SiteFooter } from './SiteFooter';
 import { BackgroundLayer } from './background/BackgroundLayer';
@@ -46,7 +46,8 @@ function buildScopedPathForSelectedSpace(location: ReturnType<typeof useLocation
   const relationshipPath = pathname.match(/^\/relationships\/\d+/);
 
   if (relationshipPath) {
-    return `${pathname.replace(/^\/relationships\/\d+/, `/relationships/${relationshipId}`)}${search}${hash}`;
+    for (const key of ['todoId', 'recordId', 'planId', 'author', 'postId', 'page']) searchParams.delete(key);
+    return `${pathname.replace(/^\/relationships\/\d+/, `/relationships/${relationshipId}`)}${searchParams.size ? '?' + searchParams : ''}${hash}`;
   }
 
   if (pathname === '/activities') {
@@ -71,6 +72,7 @@ function buildScopedPathForSelectedSpace(location: ReturnType<typeof useLocation
     pathname.startsWith('/finance')
     && (searchParams.get('scope') === 'space' || searchParams.has('spaceId') || searchParams.has('relationshipId'))
   ) {
+    ['transactionId', 'accountBookId', 'page'].forEach((key) => searchParams.delete(key));
     searchParams.set('scope', 'space');
     searchParams.set('spaceId', String(relationshipId));
     searchParams.delete('relationshipId');
@@ -116,7 +118,7 @@ export function AppLayout() {
     ?? relationships[0];
   const currentRelationshipId = currentRelationship?.id;
   // Remount space-bound views so a late response or an open dialog cannot cross spaces.
-  const viewKey = location.pathname === '/daily'
+  const viewKey = location.pathname.startsWith('/finance') ? routeRelationshipId ?? 'personal' : location.pathname === '/daily'
     ? routeRelationshipId ?? 'all'
     : location.pathname.match(/^\/relationships\/\d+/)?.[0];
   const pageContext = getPageContext(t, location);
@@ -209,10 +211,35 @@ export function AppLayout() {
     }
   }, [relationships, routeRelationshipId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setMobileMenuOpen(false);
-    if (!location.hash) content.current?.scrollTo({ top: 0 });
-  }, [location.pathname, location.search, location.hash]);
+    const el = content.current;
+    if (!el || location.hash) return;
+    const key = `lifelink:scroll:${location.key}:${location.pathname}${location.search}`;
+    const top = Number(sessionStorage.getItem(key)) || 0;
+    let saved = top;
+    const track = () => { saved = el.scrollTop; };
+    el.addEventListener('scroll', track);
+    el.scrollTop = top;
+    const observer = new ResizeObserver(() => {
+      el.scrollTop = top;
+      if (el.scrollTop >= top - 1) observer.disconnect();
+    });
+    if (el.firstElementChild && el.scrollTop < top) observer.observe(el.firstElementChild);
+    const stop = () => observer.disconnect();
+    el.addEventListener('wheel', stop);
+    el.addEventListener('touchstart', stop);
+    const timeout = setTimeout(stop, 5000);
+    return () => {
+      stop();
+      clearTimeout(timeout);
+      el.removeEventListener('wheel', stop);
+      el.removeEventListener('touchstart', stop);
+      // The old list may already have collapsed to the height of its detail page.
+      el.removeEventListener('scroll', track);
+      sessionStorage.setItem(key, String(saved));
+    };
+  }, [location.key, location.pathname, location.search, location.hash]);
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
@@ -245,7 +272,7 @@ export function AppLayout() {
 
   const brand = (
     <Link to="/" className="brand" aria-label="LifeLink" onClick={() => setMobileMenuOpen(false)}>
-      <PixelHeart />
+      <BrandMark />
       {!compact && <Wordmark />}
     </Link>
   );
@@ -297,6 +324,7 @@ export function AppLayout() {
   const mobileKeys = currentRelationship ? ['home', 'daily', 'space-todos', 'space-calendar'] : ['home', 'spaces', 'focus-rewards'];
   return (
     <div className={`app-shell${compact ? ' is-collapsed' : ''}`}>
+      <a className="skip-link" href="#page-content">{t('menu.skipContent')}</a>
       {isMobile ? (
         <Drawer placement="left" title={brand} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)}
           width="min(310px, 88vw)" className="mobile-navigation" styles={{ body: { padding: 0 } }}>
@@ -311,6 +339,7 @@ export function AppLayout() {
       <main className="app-main-layout">
         <BackgroundLayer />
         <header className="app-header">
+          {isMobile && <Link to="/" className="mobile-brand" aria-label="LifeLink"><BrandMark /></Link>}
           {!isMobile && (
             <Button type="text" className="header-icon-button" onClick={handleToggleSidebar}
               icon={compact ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
@@ -333,7 +362,7 @@ export function AppLayout() {
             ) : (
               <Input ref={searchInput} className="global-search" value={searchKeyword} prefix={<SearchOutlined />}
                 placeholder={t('search.placeholder')} aria-label={t('menu.search')} allowClear
-                suffix={!searchKeyword && <kbd>Ctrl K</kbd>}
+                suffix={!searchKeyword && <kbd>{/mac/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>}
                 onChange={(e) => setSearchKeyword(e.target.value)}
                 onPressEnter={() => handleGlobalSearch(searchKeyword)} />
             )}
@@ -352,7 +381,7 @@ export function AppLayout() {
           </div>
         </header>
         <div className="app-content-scroll" ref={content}>
-          <div className="app-content">
+          <div className="app-content" id="page-content" tabIndex={-1}>
             <Suspense fallback={<PageLoading />}>
               <Outlet context={currentRelationship} key={viewKey} />
             </Suspense>
@@ -375,7 +404,7 @@ export function AppLayout() {
           </nav>
         )}
       </main>
-      <NotificationDrawer open={notificationOpen} onClose={() => setNotificationOpen(false)}
+      <NotificationDrawer key={user?.id} onReturn={() => setNotificationOpen(true)} open={notificationOpen} onClose={() => setNotificationOpen(false)}
         onUnreadCountChange={setNotificationUnreadCount} />
     </div>
   );

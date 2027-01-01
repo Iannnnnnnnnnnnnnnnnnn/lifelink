@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifelink.common.BusinessException;
+import com.lifelink.daily.entity.DailyPost;
+import com.lifelink.daily.mapper.DailyPostMapper;
 import com.lifelink.file.entity.FileResource;
 import com.lifelink.file.mapper.FileResourceMapper;
 import com.lifelink.file.service.FileUrlService;
@@ -42,6 +44,7 @@ public class RelationshipTimelineServiceImpl implements RelationshipTimelineServ
     private static final String MANUAL_SOURCE = "MANUAL";
     private static final String CUSTOM_EVENT = "CUSTOM";
 
+    private final DailyPostMapper posts;
     private final RelationshipTimelineEventMapper timelineEventMapper;
     private final RelationshipPermissionService relationshipPermissionService;
     private final RelationshipMapper relationshipMapper;
@@ -72,6 +75,8 @@ public class RelationshipTimelineServiceImpl implements RelationshipTimelineServ
         LambdaQueryWrapper<RelationshipTimelineEvent> wrapper = new LambdaQueryWrapper<RelationshipTimelineEvent>()
                 .eq(RelationshipTimelineEvent::getRelationshipId, relationshipId)
                 .eq(RelationshipTimelineEvent::getStatus, ACTIVE_STATUS);
+        wrapper.apply("target_type IS DISTINCT FROM 'DAILY_POST' OR EXISTS (SELECT 1 FROM daily_posts p "
+                + "WHERE p.id=target_id AND p.relationship_id={0} AND p.status='ACTIVE')", relationshipId);
         if (StringUtils.hasText(eventType)) {
             wrapper.eq(RelationshipTimelineEvent::getEventType, eventType);
         }
@@ -93,7 +98,13 @@ public class RelationshipTimelineServiceImpl implements RelationshipTimelineServ
     @Override
     public RelationshipTimelineEventResponse getTimelineEventDetail(Long relationshipId, Long eventId, Long userId) {
         relationshipPermissionService.requireActiveRelationshipMember(relationshipId, userId);
-        return toResponse(requireActiveEvent(relationshipId, eventId));
+        RelationshipTimelineEvent event = requireActiveEvent(relationshipId, eventId);
+        if ("DAILY_POST".equals(event.getTargetType()) && !posts.exists(new LambdaQueryWrapper<DailyPost>()
+                .eq(DailyPost::getId, event.getTargetId()).eq(DailyPost::getRelationshipId, relationshipId)
+                .eq(DailyPost::getStatus, ACTIVE_STATUS))) {
+            throw new BusinessException(404, "Daily post not found");
+        }
+        return toResponse(event);
     }
 
     @Override
@@ -238,7 +249,7 @@ public class RelationshipTimelineServiceImpl implements RelationshipTimelineServ
             return "/daily/" + event.getTargetId();
         }
         if ("SPACE_TODO".equals(event.getTargetType())) {
-            return "/relationships/" + event.getRelationshipId() + "/todos";
+            return "/relationships/" + event.getRelationshipId() + "/todos?todoId=" + event.getTargetId();
         }
         if ("ANNIVERSARY".equals(event.getTargetType())) {
             return "/anniversaries/" + event.getTargetId();

@@ -44,7 +44,10 @@ function SpaceDashboard({ space }: { space: RelationshipSummary }) {
   const id = space.id;
   const base = `/relationships/${id}`;
   const daily = usePreview(useCallback(() => getDailyPosts({ relationshipId: id, page: 1, size: 3 }), [id]));
-  const tasks = usePreview(useCallback(() => getSpaceTodos(id, { status: 'TODO', page: 1, size: 5 }), [id]));
+  const tasks = usePreview(useCallback(async () => {
+    const response = await getSpaceTodos(id, { status: 'TODO', page: 1, size: 5 });
+    return { data: { data: response.data.data.filter((item) => item.status === 'TODO') } };
+  }, [id]));
   const dates = usePreview(useCallback(() => getAnniversaries({ relationshipId: id, page: 1, size: 3 }), [id]));
   const activities = usePreview(useCallback(() => getRelationshipActivities(id, { page: 1, size: 4 }), [id]));
   const [togglingIds, setTogglingIds] = useState<number[]>([]);
@@ -55,6 +58,11 @@ function SpaceDashboard({ space }: { space: RelationshipSummary }) {
     try {
       const response = await toggleSpaceTodo(id, todo.id);
       tasks.setItems((items) => items.map((item) => item.id === todo.id ? response.data.data : item));
+      if (response.data.data.status === 'DONE') {
+        // Keep the checked row visible briefly before removing it from the open tasks preview.
+        window.setTimeout(() => tasks.setItems((items) => items.filter((item) => item.id !== todo.id)),
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
+      }
       messageApi.success(t('todo.toggleSuccess'));
     } catch {
       messageApi.error(t('todo.toggleFailed'));
@@ -68,25 +76,28 @@ function SpaceDashboard({ space }: { space: RelationshipSummary }) {
       {contextHolder}
       <QuickActions space={space} />
       <div className="dashboard-grid">
-        <DashboardSection title={t('dashboard.recentDaily')} icon={<ReadOutlined />}
-          preview={daily} onViewAll={() => navigate(`/daily?relationshipId=${id}`)}>
-          <RecentDailyList items={daily.items} loading={daily.loading} onOpen={(postId) => navigate(`/daily/${postId}`)}
-            onCreate={() => navigate(`/daily/create?relationshipId=${id}`)} />
-        </DashboardSection>
-        <DashboardSection title={t('dashboard.unfinishedTodos')} icon={<CheckSquareOutlined />}
-          preview={tasks} onViewAll={() => navigate(`${base}/todos?status=TODO`)}>
-          <TodoPreviewList items={tasks.items.filter((todo) => todo.status === 'TODO')}
-            loading={tasks.loading} togglingIds={togglingIds} onToggle={handleToggleTodo} />
-        </DashboardSection>
-        <DashboardSection title={t('dashboard.upcomingAnniversaries')} icon={<CalendarOutlined />}
-          preview={dates} onViewAll={() => navigate(`${base}/anniversaries`)}>
-          <AnniversaryPreview items={dates.items} loading={dates.loading} onOpen={(dateId) => navigate(`/anniversaries/${dateId}`)} />
-        </DashboardSection>
-        <DashboardSection title={t('dashboard.recentActivities')} icon={<ThunderboltOutlined />}
-          preview={activities} onViewAll={() => navigate(`${base}/activities`)}>
-          <ActivityPreviewList items={activities.items} loading={activities.loading}
-            onOpen={() => navigate(`${base}/activities`)} />
-        </DashboardSection>
+        <div className="dashboard-stack">
+          <DashboardSection title={t('dashboard.recentDaily')} icon={<ReadOutlined />}
+            preview={daily} onViewAll={() => navigate(`/daily?relationshipId=${id}`)}>
+            <RecentDailyList items={daily.items} loading={daily.loading}
+              onCreate={() => navigate(`/daily/create?relationshipId=${id}`)} />
+          </DashboardSection>
+          <DashboardSection title={t('dashboard.upcomingAnniversaries')} icon={<CalendarOutlined />}
+            preview={dates} onViewAll={() => navigate(`${base}/anniversaries`)}>
+            <AnniversaryPreview items={dates.items} loading={dates.loading} onOpen={(dateId) => navigate(`/anniversaries/${dateId}`)} />
+          </DashboardSection>
+        </div>
+        <div className="dashboard-stack">
+          <DashboardSection title={t('dashboard.unfinishedTodos')} icon={<CheckSquareOutlined />}
+            preview={tasks} onViewAll={() => navigate(`${base}/todos?status=TODO`)}>
+            <TodoPreviewList onCreate={() => navigate(`${base}/todos?create=1`)} items={tasks.items}
+              loading={tasks.loading} togglingIds={togglingIds} onToggle={handleToggleTodo} />
+          </DashboardSection>
+          <DashboardSection title={t('dashboard.recentActivities')} icon={<ThunderboltOutlined />}
+            preview={activities} onViewAll={() => navigate(`${base}/activities`)}>
+            <ActivityPreviewList items={activities.items} loading={activities.loading} />
+          </DashboardSection>
+        </div>
       </div>
     </>
   );

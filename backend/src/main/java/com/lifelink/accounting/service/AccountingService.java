@@ -21,7 +21,11 @@ public interface AccountingService {
 
     TransactionResponse createTransaction(CreateTransactionRequest request, Long userId);
 
-    List<TransactionResponse> listTransactions(Long accountBookId, Long relationshipId, String type, String startDate, String endDate, Integer page, Integer size, Long userId);
+    record TransactionPage(List<TransactionResponse> records, long total) {}
+
+    TransactionResponse getSpaceTransaction(Long id, Long spaceId, Long userId);
+
+    TransactionPage listTransactions(Long accountBookId, Long relationshipId, String type, String startDate, String endDate, Integer page, Integer size, Long userId, String scope);
 
     TransactionResponse updateTransaction(Long transactionId, UpdateTransactionRequest request, Long userId);
 

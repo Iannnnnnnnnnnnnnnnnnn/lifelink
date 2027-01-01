@@ -9,7 +9,7 @@ import { getAnniversaryDisplayText, getRepeatTypeLabel } from '../utils/annivers
 import { EmptyState } from '../components/decorations/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { formatDate } from '../utils/date';
-import { getPageErrorType, PageErrorType } from '../utils/error';
+import { RecordFooter, useRecordPages } from '../hooks/useRecordPages';
 
 function getPositiveNumber(value: string | null) {
   if (!value) {
@@ -33,34 +33,12 @@ export function AnniversaryList() {
   const relationshipId = routeRelationshipId ?? queryRelationshipId;
   const displayType = getDisplayType(searchParams.get('displayType'));
   const activeKeyword = searchParams.get('keyword')?.trim() || '';
-  const [items, setItems] = useState<Anniversary[]>([]);
+
   const relationships = useRelationshipThemeStore((state) => state.relationships);
   const [keyword, setKeyword] = useState(activeKeyword);
-  const [loading, setLoading] = useState(false);
-  const [pageError, setPageError] = useState<PageErrorType | null>(null);
-
-  const loadData = async (nextRelationshipId = relationshipId) => {
-    setLoading(true);
-    try {
-      const response = await getAnniversaries({
-        relationshipId: nextRelationshipId,
-        displayType,
-        keyword: activeKeyword || undefined,
-        page: 1,
-        size: 50,
-      });
-      setItems(response.data.data);
-      setPageError(null);
-    } catch (error) {
-      setPageError(getPageErrorType(error));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData(relationshipId);
-  }, [relationshipId, displayType, activeKeyword]);
+  const pages = useRecordPages<Anniversary>(`anniversary:${relationshipId}:${displayType}:${activeKeyword}`, 50,
+    async (page) => (await getAnniversaries({ relationshipId, displayType, keyword: activeKeyword || undefined, page, size: 50 })).data.data);
+  const { items, error: pageError, loading, refresh: loadData } = pages;
 
   useEffect(() => {
     setKeyword(activeKeyword);
@@ -111,7 +89,7 @@ export function AnniversaryList() {
           {!routeRelationshipId && (
             <Select
               allowClear
-              placeholder={t('anniversary.selectRelationship')}
+              aria-label={t('anniversary.selectRelationship')} placeholder={t('anniversary.selectRelationship')}
               className="relationship-filter"
               value={relationshipId}
               options={relationships.map((item) => ({ value: item.id, label: item.name }))}
@@ -121,7 +99,7 @@ export function AnniversaryList() {
           <Select
             allowClear
             className="todo-status-filter"
-            placeholder={t('anniversary.displayType')}
+            aria-label={t('anniversary.displayType')} placeholder={t('anniversary.displayType')}
             value={displayType}
             onChange={(value) => updateSearchParams({ displayType: value })}
             options={[
@@ -150,7 +128,7 @@ export function AnniversaryList() {
         </Space>
       </div>
 
-      {pageError ? (
+      {pageError && !items.length ? (
         <ErrorState type={pageError} onRetry={() => loadData()} />
       ) : loading && items.length === 0 ? (
         <div className="anniversary-grid">
@@ -169,7 +147,7 @@ export function AnniversaryList() {
           {items.map((item) => (
             <Link
               key={item.id}
-              className="anniversary-card"
+              className={'anniversary-card' + (item.backgroundUrl ? ' has-cover' : '')}
               style={item.backgroundUrl ? { backgroundImage: `url(${item.backgroundUrl})` } : undefined}
               to={'/anniversaries/' + item.id}
             >
@@ -191,6 +169,7 @@ export function AnniversaryList() {
           ))}
         </div>
       )}
+      {!!items.length && <RecordFooter {...pages} />}
     </Space>
   );
 }

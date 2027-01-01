@@ -1,6 +1,8 @@
 import { CalendarOutlined, CheckSquareOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Drawer, Space, Tag, Typography } from 'antd';
 import type { TFunction } from 'i18next';
+import { Link } from 'react-router-dom';
+import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import type { CalendarDay, CalendarDayItem } from '../../api/calendar';
 import { CalendarSection } from './CalendarSection';
@@ -9,6 +11,7 @@ import { formatFullDate, getDisplayTitle, groupDayItems } from './calendarUtils'
 
 interface CalendarDayDrawerProps {
   open: boolean;
+  couple: boolean;
   day?: CalendarDay;
   date: Dayjs;
   isMobile?: boolean;
@@ -22,6 +25,7 @@ interface CalendarDayDrawerProps {
 
 export function CalendarDayDrawer({
   open,
+  couple,
   day,
   date,
   isMobile,
@@ -38,13 +42,12 @@ export function CalendarDayDrawer({
   return (
     <Drawer
       className="calendar-day-drawer"
-      title={null}
+      title={t('calendar.dayDetail')}
       width={540}
       height="88vh"
       placement={isMobile ? 'bottom' : 'right'}
       open={open}
       onClose={onClose}
-      destroyOnClose={false}
     >
       <div className="day-detail-header">
         <div className="day-large">{date.date()}</div>
@@ -69,7 +72,15 @@ export function CalendarDayDrawer({
           {sections.map((section) => (
             <CalendarSection key={section.key} title={section.title} count={section.items.length}>
               {section.items.map((item) => (
-                <CalendarDetailItem key={`${item.type}-${item.id}`} item={item} language={language} t={t} onClick={onItemClick} />
+                <div key={`${item.targetType || item.type}-${item.id}`}>
+                  <CalendarDetailItem item={item} language={language} t={t} onClick={onItemClick} />
+                  {couple && item.metadata?.eventType === 'APPOINTMENT'
+                    && !dayjs(item.endTime || (item.allDay ? dayjs(item.date).add(1, 'day') : item.startTime)).isAfter(dayjs())
+                    && <Link to={`/relationships/${item.relationshipId}/dating-records?` + (item.metadata.recordId
+                      ? `recordId=${item.metadata.recordId}` : `planId=${item.id}&date=${item.date}`)}>
+                      {t(item.metadata.recordId ? 'datingRecord.detail' : 'review.complete')}
+                    </Link>}
+                </div>
               ))}
             </CalendarSection>
           ))}
@@ -79,10 +90,6 @@ export function CalendarDayDrawer({
           <span className="calendar-empty-icon"><CalendarOutlined /></span>
           <Typography.Title level={4}>{t('calendar.emptyDayTitle')}</Typography.Title>
           <Typography.Text type="secondary">{t('calendar.emptyDayDesc')}</Typography.Text>
-          <Space wrap className="calendar-empty-actions">
-            <Button onClick={() => onCreateTodo(date)}>{t('calendar.addTodo')}</Button>
-            <Button type="primary" onClick={() => onCreateEvent(date)}>{t('calendar.addSchedule')}</Button>
-          </Space>
         </div>
       )}
     </Drawer>

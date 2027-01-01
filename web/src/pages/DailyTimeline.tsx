@@ -1,6 +1,8 @@
-import { DeleteOutlined, HeartFilled, HeartOutlined, MessageOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Avatar, Button, Card, Image, message, Popconfirm, Segmented, Skeleton, Space, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { MoreOutlined, HeartFilled, HeartOutlined, MessageOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Avatar, Button, Card, Dropdown, message, Modal, Segmented, Skeleton, Space, Tag, Typography } from 'antd';
+import { PhotoGrid } from '../components/PhotoGrid';
+import { RecordFooter, useRecordPages } from '../hooks/useRecordPages';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { deleteDailyPost, DailyPost, getDailyPosts, likeDailyPost, unlikeDailyPost } from '../api/daily';
@@ -9,8 +11,6 @@ import { useAuthStore } from '../store/authStore';
 import { EmptyState } from '../components/decorations/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { formatDateTime } from '../utils/date';
-import { getPageErrorType, PageErrorType } from '../utils/error';
-
 function getRelationshipIdFromSearch(searchParams: URLSearchParams) {
   const value = searchParams.get('relationshipId') || searchParams.get('spaceId');
   if (!value) {
@@ -26,25 +26,13 @@ export function DailyTimeline() {
   const [searchParams, setSearchParams] = useSearchParams();
   const relationshipId = getRelationshipIdFromSearch(searchParams);
   const currentUser = useAuthStore((state) => state.user);
-  const [posts, setPosts] = useState<DailyPost[]>([]);
+  const pages = useRecordPages<DailyPost>(`daily:${relationshipId}`, 20,
+    async (page) => (await getDailyPosts({ relationshipId, page, size: 20 })).data.data);
+  const { items: posts, setItems: setPosts, loading, refresh: loadPosts, error: pageError } = pages;
   const currentSpace = useOutletContext<RelationshipSummary | undefined>();
-  const [loading, setLoading] = useState(false);
   const [likingIds, setLikingIds] = useState<number[]>([]);
-  const [pageError, setPageError] = useState<PageErrorType | null>(null);
+  const [modal, dialog] = Modal.useModal();
   const [messageApi, contextHolder] = message.useMessage();
-
-  const loadPosts = async () => {
-    setLoading(true);
-    try {
-      const response = await getDailyPosts({ relationshipId, page: 1, size: 20 });
-      setPosts(response.data.data);
-      setPageError(null);
-    } catch (error) {
-      setPageError(getPageErrorType(error));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDelete = async (postId: number) => {
     try {
@@ -80,13 +68,9 @@ export function DailyTimeline() {
     setSearchParams(nextParams, { replace: true });
   };
 
-  useEffect(() => {
-    loadPosts();
-  }, [relationshipId]);
-
   return (
     <Space direction="vertical" size={16} className="page-wide daily-feed">
-      {contextHolder}
+      {contextHolder}{dialog}
       <div className="page-heading">
         <div>
           <Typography.Title level={2}>{t('daily.title')}</Typography.Title>
@@ -107,8 +91,8 @@ export function DailyTimeline() {
         </Space>
       </div>
 
-      {pageError ? (
-        <ErrorState type={pageError} onRetry={() => loadPosts()} />
+      {pageError && !posts.length ? (
+        <ErrorState type={pageError} onRetry={pages.next} />
       ) : loading && posts.length === 0 ? (
         <Card>
           <Skeleton active paragraph={{ rows: 5 }} />
@@ -126,27 +110,23 @@ export function DailyTimeline() {
               className="daily-card"
               title={
                 <Space wrap>
-                  <Avatar size={32}>{post.username?.slice(0, 1)}</Avatar>
+                  <Avatar size={32} src={post.avatarUrl}>{post.username?.slice(0, 1)}</Avatar>
                   <Typography.Text strong>{post.username}</Typography.Text>
                   {!relationshipId && <Tag>{post.relationshipName}</Tag>}
+                  <Typography.Text type="secondary">{formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
                   {post.mood && <Tag color="processing">{post.mood}</Tag>}
                 </Space>
               }
               extra={
                 currentUser?.id === post.userId ? (
-                  <Popconfirm
-                    title={t('daily.deleteConfirm')}
-                    okText={t('common.confirm')}
-                    cancelText={t('common.cancel')}
-                    onConfirm={(event) => {
-                      event?.stopPropagation();
-                      handleDelete(post.id);
-                    }}
-                  >
-                    <Button danger size="small" icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()}>
-                      {t('common.delete')}
-                    </Button>
-                  </Popconfirm>
+                  <div onClick={(event) => event.stopPropagation()}>
+                    <Dropdown trigger={['click']} menu={{ items: [{
+                      key: 'delete', danger: true, label: t('common.delete'),
+                      onClick: () => modal.confirm({ title: t('daily.deleteConfirm'), okButtonProps: { danger: true }, onOk: () => handleDelete(post.id) }),
+                    }] }}>
+                      <Button type="text" icon={<MoreOutlined />} aria-label={t('menu.more')} />
+                    </Dropdown>
+                  </div>
                 ) : null
               }
               onClick={() => navigate(`/daily/${post.id}`)}
@@ -155,24 +135,7 @@ export function DailyTimeline() {
                 <Typography.Paragraph className="daily-content">
                   <Link to={`/daily/${post.id}`} onClick={(event) => event.stopPropagation()}>{post.content}</Link>
                 </Typography.Paragraph>
-                {post.images && post.images.length > 0 && (
-                  <div onClick={(event) => event.stopPropagation()}>
-                    <Image.PreviewGroup>
-                      <Space wrap>
-                        {post.images.map((image) => (
-                          <Image
-                            key={image.fileId}
-                            src={image.url}
-                            alt={image.originalName}
-                            width={96}
-                            height={96}
-                            style={{ objectFit: 'cover', borderRadius: 6 }}
-                          />
-                        ))}
-                      </Space>
-                    </Image.PreviewGroup>
-                  </div>
-                )}
+                <PhotoGrid images={post.images} />
                 <div className="daily-interaction-bar" onClick={(event) => event.stopPropagation()}>
                   <Space className="daily-interaction-actions">
                     <Button
@@ -188,11 +151,12 @@ export function DailyTimeline() {
                       {post.commentCount || 0}
                     </Button>
                   </Space>
-                  <Typography.Text type="secondary">{formatDateTime(post.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
+
                 </div>
               </Space>
             </Card>
           ))}
+          <RecordFooter {...pages} />
         </Space>
       )}
     </Space>

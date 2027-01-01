@@ -21,6 +21,7 @@ export interface DailyPost {
   relationshipName: string;
   userId: number;
   username: string;
+  avatarUrl?: string;
   content: string;
   mood?: string;
   visibility: string;

@@ -156,7 +156,7 @@ export function AnniversaryDetail() {
     return (
       <Space direction="vertical" size={16} className="page-wide">
         {contextHolder}
-        <ErrorState type={pageError} onRetry={loadDetail} />
+        <ErrorState title={['403', '404'].includes(pageError) ? t('review.gone') : undefined} type={pageError} onRetry={loadDetail} />
       </Space>
     );
   }
@@ -186,7 +186,7 @@ export function AnniversaryDetail() {
 
       {item && (
         <div
-          className="anniversary-card anniversary-detail-hero"
+          className={'anniversary-card anniversary-detail-hero' + (item.backgroundUrl ? ' has-cover' : '')}
           style={item.backgroundUrl ? { backgroundImage: `url(${item.backgroundUrl})` } : undefined}
         >
           <div className="anniversary-card-content anniversary-detail-hero">

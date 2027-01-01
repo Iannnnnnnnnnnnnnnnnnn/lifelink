@@ -106,7 +106,7 @@ export function SearchPage() {
             allowClear
             value={selectedTypes}
             options={typeOptions}
-            placeholder={t('search.all')}
+            aria-label={t('search.all')} placeholder={t('search.all')}
             onChange={(value) => {
               setSelectedTypes(value);
               if (keyword.trim()) {
@@ -164,7 +164,7 @@ export function SearchPage() {
                       </Space>
                     }
                   />
-                  <Button type="link" icon={<SearchOutlined />}>
+                  <Button type="link" aria-label={t('search.viewDetail') + ' · ' + item.title} icon={<SearchOutlined />}>
                     {t('search.viewDetail')}
                   </Button>
                 </List.Item>

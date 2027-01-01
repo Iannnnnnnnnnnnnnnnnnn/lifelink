@@ -1,8 +1,9 @@
+import { SourceDetail } from '../components/SourceDetail';
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, DatePicker, Form, Input, InputNumber, message, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -66,7 +67,13 @@ export function FinanceTransactionList() {
   const [form] = Form.useForm<EditValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
+  const [total, setTotal] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const seq = useRef(0);
   const loadData = async () => {
+    const ticket = ++seq.current;
+    setFailed(false);
+    setItems([]);
     setLoading(true);
     try {
       const startDate = month.startOf('month').format('YYYY-MM-DD');
@@ -77,12 +84,25 @@ export function FinanceTransactionList() {
         type,
         startDate,
         endDate,
-        page: 1,
-        size: 50,
+        scope, page, size: pageSize,
       });
-      setItems(response.data.data);
+      if (ticket !== seq.current) return;
+      const rows = response.data.data;
+      const count = Number(response.headers['x-total-count']);
+      const offset = (page - 1) * pageSize;
+      // A legacy array does not tell us the total. Allow one further page when full.
+      const known = Number.isFinite(count) ? count : offset + rows.length + Number(rows.length === pageSize);
+      setTotal(known);
+      if (!rows.length && page > 1) {
+        updatePagination(Math.max(1, Math.ceil(known / pageSize)), pageSize);
+        return;
+      }
+      setItems([...new Map(rows.filter((row) => scope === 'personal' ? !row.relationshipId : row.relationshipId === Number(relationshipId))
+        .map((row) => [row.id, row])).values()]);
+    } catch {
+      if (ticket === seq.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (ticket === seq.current) setLoading(false);
     }
   };
 
@@ -132,7 +152,8 @@ export function FinanceTransactionList() {
 
   useEffect(() => {
     loadData();
-  }, [type, monthValue, accountBookId, relationshipId]);
+    return () => { seq.current++; };
+  }, [type, monthValue, accountBookId, relationshipId, scope, page, pageSize]);
 
   const updateFilters = (updates: { type?: TransactionType; month?: string }) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -152,6 +173,7 @@ export function FinanceTransactionList() {
 
   const updatePagination = (nextPage: number, nextPageSize: number) => {
     const nextParams = new URLSearchParams(searchParams);
+    if (pageSize !== nextPageSize) nextPage = 1;
     if (nextPage > 1) {
       nextParams.set('page', String(nextPage));
     } else {
@@ -191,11 +213,11 @@ export function FinanceTransactionList() {
           </Typography.Text>
         </div>
         <Space wrap>
-          <DatePicker picker="month" value={month} onChange={(value) => value && updateFilters({ month: value.format('YYYY-MM') })} />
+          <DatePicker aria-label={t('calendar.month')} picker="month" value={month} onChange={(value) => value && updateFilters({ month: value.format('YYYY-MM') })} />
           <Select
             allowClear
             className="todo-status-filter"
-            placeholder={t('finance.type')}
+            aria-label={t('finance.type')} placeholder={t('finance.type')}
             value={type}
             onChange={(value) => updateFilters({ type: value })}
             options={[
@@ -209,13 +231,15 @@ export function FinanceTransactionList() {
           </Button>
         </Space>
       </div>
+      <SourceDetail spaceId={Number(relationshipId)} kind="transactionId" />
+      {failed && <Button onClick={loadData}>{t('error.retry')}</Button>}
       <Table
         rowKey="id"
         loading={loading}
         dataSource={items}
         scroll={{ x: 920 }}
         pagination={{
-          current: page,
+          current: page, total,
           pageSize,
           pageSizeOptions: [10, 20, 50],
           showSizeChanger: true,
@@ -226,7 +250,7 @@ export function FinanceTransactionList() {
           { title: t('finance.accountBook'), dataIndex: 'accountBookName' },
           { title: t('finance.category'), dataIndex: 'categoryName', render: (value) => getTransactionCategoryLabel(t, value) },
           { title: t('finance.type'), dataIndex: 'type', render: (value) => <Tag color={value === 'INCOME' ? 'green' : 'red'}>{getTransactionTypeLabel(t, value)}</Tag> },
-          { title: t('finance.amount'), dataIndex: 'amount' },
+          { title: t('finance.amount'), dataIndex: 'amount', align: 'right', render: (value) => Number(value).toFixed(2) },
           { title: t('finance.transactionTime'), dataIndex: 'transactionTime', render: (value) => formatDateTime(value, t, i18n.resolvedLanguage) },
           {
             title: t('common.edit'),

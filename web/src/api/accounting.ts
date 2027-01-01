@@ -59,7 +59,12 @@ export interface Transaction {
   updatedAt: string;
 }
 
+export function getSpaceTransaction(id: number, spaceId: number) {
+  return request.get<ApiResult<Transaction>>(`/api/transactions/${id}`, { params: { spaceId } });
+}
+
 export interface TransactionQuery {
+  scope?: 'space' | 'personal';
   accountBookId?: number;
   relationshipId?: number;
   type?: TransactionType;

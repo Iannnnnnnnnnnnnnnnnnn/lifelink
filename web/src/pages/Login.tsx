@@ -39,7 +39,7 @@ export function Login() {
   return (
     <AuthLayout>
       {contextHolder}
-      <Form requiredMark={false} layout="vertical" onFinish={handleSubmit}>
+      <Form name="login" size="large" requiredMark={false} layout="vertical" onFinish={handleSubmit}>
         <Form.Item name="account" label={t('auth.account')} rules={[{ required: true, message: t('auth.accountRequired') }]}>
           <Input autoComplete="username" prefix={<UserOutlined />} placeholder={t('auth.accountPlaceholder')} />
         </Form.Item>

@@ -20,6 +20,7 @@ export interface CalendarEventFormValues {
 
 interface CalendarEventModalProps {
   open: boolean;
+  couple: boolean;
   editingEvent: CalendarDayItem | null;
   form: FormInstance<CalendarEventFormValues>;
   saving?: boolean;
@@ -32,6 +33,7 @@ interface CalendarEventModalProps {
 
 export function CalendarEventModal({
   open,
+  couple,
   editingEvent,
   form,
   saving,
@@ -83,7 +85,7 @@ export function CalendarEventModal({
         </div>
         <div className="calendar-form-grid">
           <Form.Item name="eventType" label={t('calendar.eventType')} initialValue="CUSTOM">
-            <Select options={['CUSTOM', 'REMINDER', 'PLAN', 'APPOINTMENT', 'OTHER'].map((value) => ({ value, label: t(`calendar.eventTypes.${value}`) }))} />
+            <Select options={['CUSTOM', 'REMINDER', 'PLAN', 'APPOINTMENT', 'OTHER'].map((value) => ({ value, label: value === 'APPOINTMENT' && couple ? t('review.plan') : t(`calendar.eventTypes.${value}`) }))} />
           </Form.Item>
           <Form.Item name="repeatType" label={t('calendar.repeatType')} initialValue="NONE">
             <Select options={['NONE', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].map((value) => ({ value, label: t(`calendar.repeatTypes.${value}`) }))} />

@@ -19,13 +19,13 @@
 }
 
 .timeline-event-card.is-important {
-  border-color: rgba(183, 121, 31, 0.24);
-  background: linear-gradient(180deg, #ffffff 0%, rgba(183, 121, 31, 0.05) 100%);
+  border-color: transparent;
+  background: var(--ll-count-bg);
 }
 
 .timeline-cover {
   width: 100%;
-  max-height: 220px;
+  max-height: clamp(240px, 34vw, 440px);
   margin-bottom: 14px;
   object-fit: cover;
   border-radius: var(--ll-radius-md);
@@ -44,7 +44,7 @@
 }
 
 .timeline-dot.important {
-  background: rgba(183, 121, 31, 0.1);
+  background: var(--ll-peach);
   color: var(--ll-warning);
   box-shadow: none;
 }
@@ -77,3 +77,8 @@
     width: auto !important;
   }
 }
+
+.timeline-page .ant-timeline { max-width: 840px; margin: 16px auto; }
+.timeline-page .ant-timeline-item-content { margin-inline-start: 34px; }
+.app-content .relationship-timeline-card .timeline-event-card.is-important { background: var(--ll-count-bg); }
+.timeline-description { line-height: 1.8; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }

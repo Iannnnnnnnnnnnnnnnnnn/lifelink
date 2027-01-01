@@ -50,10 +50,6 @@ export function CalendarDetailItem({ item, language, t, onClick }: CalendarDetai
         '--detail-bg': style.bg,
         '--detail-border': style.border,
         '--detail-text': style.text,
-        '--detail-gray-dot': style.grayDot,
-        '--detail-gray-bg': style.grayBg,
-        '--detail-gray-border': style.grayBorder,
-        '--detail-gray-text': style.grayText,
       } as CSSProperties}
     >
       <span className="item-color-bar" />

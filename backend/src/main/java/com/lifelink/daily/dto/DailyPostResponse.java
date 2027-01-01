@@ -22,6 +22,8 @@ public class DailyPostResponse {
 
     private String username;
 
+    private String avatarUrl;
+
     private String content;
 
     private String mood;

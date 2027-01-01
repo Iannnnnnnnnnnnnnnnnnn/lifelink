@@ -50,7 +50,7 @@ export function Register() {
   return (
     <AuthLayout register>
       {contextHolder}
-      <Form requiredMark={false} layout="vertical" onFinish={handleSubmit}>
+      <Form name="register" size="large" requiredMark={false} layout="vertical" onFinish={handleSubmit}>
         <Form.Item
           name="username"
           label={t('auth.username')}

@@ -1,4 +1,5 @@
-import { Avatar, List, Skeleton, Space, Tag, Typography } from 'antd';
+import { Link } from 'react-router-dom';
+import { Avatar, List, Skeleton, Space, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SpaceActivity } from '../../api/activity';
 import { getActivityIcon, getActivityTag, getActivityText } from '../../utils/activity';
@@ -8,10 +9,9 @@ import { EmptyState } from '../decorations/EmptyState';
 interface ActivityPreviewListProps {
   items: SpaceActivity[];
   loading: boolean;
-  onOpen: (relationshipId: number) => void;
 }
 
-export function ActivityPreviewList({ items, loading, onOpen }: ActivityPreviewListProps) {
+export function ActivityPreviewList({ items, loading }: ActivityPreviewListProps) {
   const { t, i18n } = useTranslation();
 
   if (loading) {
@@ -24,22 +24,22 @@ export function ActivityPreviewList({ items, loading, onOpen }: ActivityPreviewL
 
   return (
     <List
-      className="dashboard-list"
+      className="dashboard-list dashboard-activity"
       dataSource={items.slice(0, 5)}
       renderItem={(item) => (
-        <List.Item className="dashboard-list-item clickable-list-item"
-          role="link" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') onOpen(item.relationshipId); }}
-          onClick={() => onOpen(item.relationshipId)}>
-          <List.Item.Meta
-            avatar={<Avatar src={item.actorAvatarUrl} icon={getActivityIcon(item.activityType)} />}
-            title={<Typography.Text>{getActivityText(item, t)}</Typography.Text>}
-            description={
-              <Space wrap>
-                <Tag color="blue">{getActivityTag(item.activityType, t)}</Tag>
-                <Typography.Text type="secondary">{formatDateTime(item.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
-              </Space>
-            }
-          />
+        <List.Item className="dashboard-list-item clickable-list-item">
+          <Link className="preview-link" to={`/relationships/${item.relationshipId}/activities`}>
+            <List.Item.Meta
+              avatar={<Avatar src={item.actorAvatarUrl} icon={getActivityIcon(item.activityType)} />}
+              title={<Typography.Text>{getActivityText(item, t)}</Typography.Text>}
+              description={
+                <Space wrap>
+                  <span>{getActivityTag(item.activityType, t)}</span>
+                  <Typography.Text type="secondary">{formatDateTime(item.createdAt, t, i18n.resolvedLanguage)}</Typography.Text>
+                </Space>
+              }
+            />
+          </Link>
         </List.Item>
       )}
     />

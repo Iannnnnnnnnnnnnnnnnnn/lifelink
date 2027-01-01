@@ -14,6 +14,8 @@ import com.lifelink.calendar.dto.CalendarMonthResponse;
 import com.lifelink.calendar.dto.CreateCalendarEventRequest;
 import com.lifelink.calendar.dto.UpdateCalendarEventRequest;
 import com.lifelink.calendar.entity.CalendarEvent;
+import com.lifelink.dating.entity.DatingRecord;
+import com.lifelink.dating.mapper.DatingRecordMapper;
 import com.lifelink.calendar.entity.HolidayCalendar;
 import com.lifelink.calendar.mapper.CalendarEventMapper;
 import com.lifelink.calendar.mapper.HolidayCalendarMapper;
@@ -68,6 +70,7 @@ public class CalendarServiceImpl implements CalendarService {
     private final DailyPostMapper dailyPostMapper;
     private final AccountBookMapper accountBookMapper;
     private final TransactionMapper transactionMapper;
+    private final DatingRecordMapper datingRecords;
     private final CalendarEventMapper calendarEventMapper;
     private final HolidayCalendarMapper holidayCalendarMapper;
     private final RelationshipPermissionService relationshipPermissionService;
@@ -385,11 +388,28 @@ public class CalendarServiceImpl implements CalendarService {
                 .ge(CalendarEvent::getStartTime, startTime)
                 .lt(CalendarEvent::getStartTime, endTime)
                 .orderByAsc(CalendarEvent::getStartTime));
+        List<Long> eventIds = events.stream().map(CalendarEvent::getId).toList();
+        Map<Long, Long> linked = new HashMap<>();
+        for (DatingRecord record : datingRecords.selectList(new LambdaQueryWrapper<DatingRecord>()
+                .eq(DatingRecord::getRelationshipId, relationshipId).eq(DatingRecord::getStatus, ACTIVE_STATUS)
+                .and(q -> q.ge(DatingRecord::getDatingDate, startTime.toLocalDate())
+                        .lt(DatingRecord::getDatingDate, endTime.toLocalDate())
+                        .or(!eventIds.isEmpty()).in(!eventIds.isEmpty(), DatingRecord::getCalendarEventId, eventIds)))) {
+            if (record.getCalendarEventId() != null) linked.put(record.getCalendarEventId(), record.getId());
+            CalendarDayResponse day = dayMap.get(record.getDatingDate());
+            if (day == null) continue;
+            day.getItems().add(new CalendarDayItemResponse(record.getId(), "CUSTOM_EVENT",
+                    StringUtils.hasText(record.getLocation()) ? record.getLocation() : "约会记录", null,
+                    record.getDatingDate(), record.getDatingDate().atStartOfDay(), null, true, relationshipId,
+                    "DATING_RECORD", record.getId(), ACTIVE_STATUS, null, null, null, null, null, "heart", Map.of()));
+        }
         for (CalendarEvent event : events) {
             LocalDate date = event.getStartTime().toLocalDate();
             CalendarDayResponse day = dayMap.get(date);
             if (day != null) {
-                day.getItems().add(buildCustomEventItem(event, date));
+                CalendarDayItemResponse item = buildCustomEventItem(event, date);
+                if (linked.containsKey(event.getId())) item.getMetadata().put("recordId", linked.get(event.getId()));
+                day.getItems().add(item);
             }
         }
     }

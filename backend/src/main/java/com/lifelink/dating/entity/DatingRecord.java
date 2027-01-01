@@ -18,6 +18,8 @@ public class DatingRecord {
     private Long id;
 
     private Long relationshipId;
+    private Long dailyPostId;
+    private Long calendarEventId;
 
     private LocalDate datingDate;
 

@@ -9,10 +9,11 @@ interface TodoPreviewListProps {
   items: Array<SpaceTodo & { relationshipName?: string }>;
   loading: boolean;
   togglingIds: number[];
+  onCreate: () => void;
   onToggle: (todo: SpaceTodo & { relationshipName?: string }) => void;
 }
 
-export function TodoPreviewList({ items, loading, togglingIds, onToggle }: TodoPreviewListProps) {
+export function TodoPreviewList({ items, loading, togglingIds, onToggle, onCreate }: TodoPreviewListProps) {
   const { t, i18n } = useTranslation();
 
   if (loading) {
@@ -20,17 +21,17 @@ export function TodoPreviewList({ items, loading, togglingIds, onToggle }: TodoP
   }
 
   if (items.length === 0) {
-    return <EmptyState description={t('dashboard.noTodos')} />;
+    return <EmptyState description={<span>{t('dashboard.noTodos')} · <button className="empty-link" type="button" onClick={onCreate}>{t('calendar.addTodo')}</button></span>} />;
   }
 
   return (
     <List
-      className="dashboard-list"
+      className="dashboard-list dashboard-todos"
       dataSource={items.slice(0, 5)}
       renderItem={(todo) => (
-        <List.Item className="dashboard-list-item">
+        <List.Item className="dashboard-list-item" data-done={todo.status === 'DONE'}>
           <List.Item.Meta
-            avatar={<Checkbox aria-label={todo.title} checked={todo.status === 'DONE'} disabled={togglingIds.includes(todo.id)} onChange={() => onToggle(todo)} />}
+            avatar={<Checkbox aria-label={todo.title} checked={todo.status === 'DONE'} disabled={todo.status === 'DONE' || togglingIds.includes(todo.id)} onChange={() => onToggle(todo)} />}
             title={
               <Space wrap>
                 <Typography.Text strong>{todo.title}</Typography.Text>

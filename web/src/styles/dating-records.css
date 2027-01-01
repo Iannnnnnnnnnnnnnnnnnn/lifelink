@@ -1,12 +1,11 @@
 .dating-record-page {
-  --dating-rose: #d85a82;
-  --dating-rose-soft: #fff1f5;
+  --dating-rose: var(--ll-primary);
+  --dating-rose-soft: var(--ll-primary-soft);
 }
 
 .dating-record-summary {
   overflow: hidden;
-  border-color: rgba(216, 90, 130, 0.16);
-  background: linear-gradient(135deg, rgba(255, 241, 245, 0.96), rgba(255, 250, 242, 0.94));
+  background: var(--ll-count-bg);
 }
 
 .dating-record-summary-content {
@@ -22,18 +21,20 @@
   flex: 0 0 56px;
   place-items: center;
   border-radius: 50%;
-  background: rgba(216, 90, 130, 0.12);
+  background: var(--ll-primary-soft);
   color: var(--dating-rose);
   font-size: 26px;
 }
 
 .dating-record-summary .ant-statistic-content {
-  color: #8d3653;
+  color: var(--ll-primary-hover);
+  font-size: var(--ll-page-size);
+  font-weight: 600;
 }
 
 .dating-record-summary-copy {
   margin-left: auto;
-  color: #8a6873;
+  color: var(--ll-text-muted);
 }
 
 .dating-record-list-card .ant-card-body {
@@ -49,10 +50,10 @@
 .dating-record-sequence {
   min-width: 74px;
   padding: 9px 12px;
-  border: 1px solid rgba(216, 90, 130, 0.14);
+  border: 0;
   border-radius: 999px;
   background: var(--dating-rose-soft);
-  color: #a33f60;
+  color: var(--ll-primary-hover);
   text-align: center;
   font-weight: 650;
 }

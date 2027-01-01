@@ -216,7 +216,7 @@ export function RewardCenterPage() {
                         <RewardCover reward={reward} />
                         <div className="reward-card-body">
                           <Space className="reward-card-title" align="start">
-                            <Typography.Title level={4}>{reward.title}</Typography.Title>
+                            <Typography.Title level={4}><button type="button" className="reward-title-button" onClick={(event) => { event.stopPropagation(); setSelectedReward(reward); }}>{reward.title}</button></Typography.Title>
                             <Tag color={soldOut ? 'default' : notEnough ? 'warning' : 'success'}>
                               {soldOut ? t('rewards.soldOut') : notEnough ? t('rewards.notEnoughCoins') : t('rewards.available')}
                             </Tag>
@@ -254,7 +254,7 @@ export function RewardCenterPage() {
                   <List.Item>
                     <Space direction="vertical" size={2}>
                       <Typography.Text strong>{item.title || item.sourceType}</Typography.Text>
-                      <Typography.Text type="secondary">{dayjs(item.createdAt).format('M月D日 HH:mm')}</Typography.Text>
+                      <Typography.Text type="secondary">{dayjs(item.createdAt).format(i18n.resolvedLanguage === 'en-US' ? 'MMM D HH:mm' : 'M月D日 HH:mm')}</Typography.Text>
                     </Space>
                     <Typography.Text type={item.changeAmount >= 0 ? 'success' : 'danger'}>{item.changeAmount > 0 ? `+${item.changeAmount}` : item.changeAmount}</Typography.Text>
                   </List.Item>
@@ -272,7 +272,7 @@ export function RewardCenterPage() {
                   <List.Item>
                     <Space direction="vertical" size={2}>
                       <Typography.Text strong>{item.rewardTitleSnapshot}</Typography.Text>
-                      <Typography.Text type="secondary">{dayjs(item.createdAt).format('M月D日 HH:mm')}</Typography.Text>
+                      <Typography.Text type="secondary">{dayjs(item.createdAt).format(i18n.resolvedLanguage === 'en-US' ? 'MMM D HH:mm' : 'M月D日 HH:mm')}</Typography.Text>
                     </Space>
                     <Tag>{item.coinCostSnapshot}</Tag>
                   </List.Item>

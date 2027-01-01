@@ -5,7 +5,7 @@
 
 .notification-drawer .ant-drawer-title {
   color: var(--ll-text);
-  font-size: 20px;
+  font-size: var(--ll-section-size);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -39,14 +39,14 @@
 .notification-item {
   position: relative;
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 34px;
+  grid-template-columns: 42px minmax(0, 1fr) 44px;
   gap: 12px;
   align-items: start;
   min-height: 88px;
   padding: 14px 10px 14px 14px;
   border: 1px solid transparent;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--ll-surface);
   transition:
     background var(--ll-transition-fast),
     border-color var(--ll-transition-fast),
@@ -66,7 +66,7 @@
 .notification-item.is-clickable:focus-visible {
   border-color: color-mix(in srgb, var(--ll-primary) 18%, transparent);
   background: color-mix(in srgb, var(--ll-primary) 8%, transparent);
-  outline: none;
+  outline-color: var(--ll-primary);
   transform: translateY(-1px);
 }
 
@@ -89,7 +89,8 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .notification-unread-dot {
@@ -151,3 +152,7 @@
     opacity: 1;
   }
 }
+
+.inbox-tools { flex-wrap: wrap; gap: 8px; }
+.inbox-tools .ant-select { min-width: 132px; }
+@media (hover: none) { .notification-delete { opacity: 1; } }

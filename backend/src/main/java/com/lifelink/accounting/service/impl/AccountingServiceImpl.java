@@ -1,7 +1,7 @@
 package com.lifelink.accounting.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lifelink.common.RecordPage;
 import com.lifelink.accounting.dto.AccountBookResponse;
 import com.lifelink.accounting.dto.CategoryStatisticResponse;
 import com.lifelink.accounting.dto.CreateAccountBookRequest;
@@ -148,10 +148,16 @@ public class AccountingServiceImpl implements AccountingService {
     }
 
     @Override
-    public List<TransactionResponse> listTransactions(Long accountBookId, Long relationshipId, String type, String startDate, String endDate, Integer page, Integer size, Long userId) {
+    public TransactionPage listTransactions(Long accountBookId, Long relationshipId, String type, String startDate, String endDate, Integer page, Integer size, Long userId, String scope) {
+        if ("space".equals(scope) && relationshipId == null) throw new BusinessException(400, "Space required");
         List<Long> accessibleBookIds = resolveAccessibleBookIds(accountBookId, relationshipId, userId);
+        if ("personal".equals(scope) && !accessibleBookIds.isEmpty()) {
+            accessibleBookIds = accountBookMapper.selectList(new LambdaQueryWrapper<AccountBook>()
+                    .in(AccountBook::getId, accessibleBookIds).eq(AccountBook::getType, PERSONAL_TYPE)
+                    .eq(AccountBook::getOwnerId, userId)).stream().map(AccountBook::getId).toList();
+        }
         if (accessibleBookIds.isEmpty()) {
-            return new ArrayList<TransactionResponse>();
+            return new TransactionPage(List.of(), 0);
         }
 
         LambdaQueryWrapper<Transaction> wrapper = new LambdaQueryWrapper<Transaction>()
@@ -166,16 +172,28 @@ public class AccountingServiceImpl implements AccountingService {
         if (StringUtils.hasText(endDate)) {
             wrapper.lt(Transaction::getTransactionTime, parseDateEndExclusive(endDate));
         }
-        wrapper.orderByDesc(Transaction::getTransactionTime).orderByDesc(Transaction::getCreatedAt);
+        long total = transactionMapper.selectCount(wrapper);
+        wrapper.orderByDesc(Transaction::getTransactionTime).orderByDesc(Transaction::getCreatedAt).orderByDesc(Transaction::getId);
 
         long current = page == null || page < 1 ? 1L : page.longValue();
         long pageSize = size == null || size < 1 ? 20L : Math.min(size.longValue(), 100L);
-        Page<Transaction> result = transactionMapper.selectPage(new Page<Transaction>(current, pageSize), wrapper);
+        List<Transaction> result = transactionMapper.selectList(wrapper.last(RecordPage.limit(current, pageSize)));
         List<TransactionResponse> responses = new ArrayList<TransactionResponse>();
-        for (Transaction transaction : result.getRecords()) {
+        for (Transaction transaction : result) {
             responses.add(toTransactionResponse(transaction, accountBookMapper.selectById(transaction.getAccountBookId())));
         }
-        return responses;
+        return new TransactionPage(responses, total);
+    }
+
+    @Override
+    public TransactionResponse getSpaceTransaction(Long id, Long spaceId, Long userId) {
+        requireRelationshipMember(spaceId, userId);
+        Transaction transaction = requireActiveTransaction(id);
+        AccountBook book = requireAccessibleBook(transaction.getAccountBookId(), userId);
+        if (!spaceId.equals(book.getRelationshipId()) || !RELATIONSHIP_TYPE.equals(book.getType())) {
+            throw new BusinessException(404, "Transaction not found");
+        }
+        return toTransactionResponse(transaction, book);
     }
 
     @Override
@@ -271,6 +289,9 @@ public class AccountingServiceImpl implements AccountingService {
         List<AccountBook> candidates;
         if (accountBookId != null) {
             AccountBook book = requireAccessibleBook(accountBookId, userId);
+            if (relationshipId != null && (!relationshipId.equals(book.getRelationshipId()) || !RELATIONSHIP_TYPE.equals(book.getType()))) {
+                throw new BusinessException(404, "Account book not found");
+            }
             candidates = new ArrayList<AccountBook>();
             candidates.add(book);
         } else if (relationshipId != null) {

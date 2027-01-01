@@ -19,10 +19,6 @@ export function CalendarEventPill({ type, text, compact }: CalendarEventPillProp
         '--event-bg': style.bg,
         '--event-border': style.border,
         '--event-text': style.text,
-        '--event-gray-dot': style.grayDot,
-        '--event-gray-bg': style.grayBg,
-        '--event-gray-border': style.grayBorder,
-        '--event-gray-text': style.grayText,
       } as CSSProperties}
       title={text}
     >

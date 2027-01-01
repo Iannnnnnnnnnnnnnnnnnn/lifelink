@@ -34,6 +34,7 @@ export function ErrorState({ type = '500', title, description, onRetry }: ErrorS
     <Card className="state-card">
       <Result
         status={status}
+        icon={<span>{status}</span>}
         title={title || fallbackTitle}
         subTitle={description || fallbackDescription}
         extra={[

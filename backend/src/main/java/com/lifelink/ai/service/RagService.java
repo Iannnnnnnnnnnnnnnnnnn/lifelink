@@ -11,6 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.time.LocalDate;
+import com.lifelink.ai.service.MemoryBuildService.Key;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +26,8 @@ public class RagService {
     private final MemoryVectorMapper memoryVectorMapper;
     private final EmbeddingService embeddingService;
     private final DeepSeekService deepSeekService;
+    private final MemoryBuildService buildService;
+    private final MemoryFacts facts;
 
     public AiChatResponse chat(AiChatRequest request, Long userId) {
         if (request.getSpaceId() == null) {
@@ -36,21 +42,35 @@ public class RagService {
         }
 
         relationshipPermissionService.requireActiveRelationshipMember(request.getSpaceId(), userId);
-        List<MemoryVector> memories = memoryVectorMapper.search(
+        Long space = request.getSpaceId();
+        var exact = facts.answer(space, userId, question, LocalDate.now());
+        if (exact != null) return exact;
+        var candidates = memoryVectorMapper.search(
                 userId,
                 request.getSpaceId(),
                 MemoryBuildService.toVectorLiteral(embeddingService.embed(question)),
-                TOP_K
+                TOP_K * 6
         );
-        if (memories.isEmpty()) {
-            throw new BusinessException(400, "No memory knowledge base found. Please build it first.");
+        var verified = buildService.verified(space, userId);
+        var references = new LinkedHashMap<Key, AiChatResponse.Reference>();
+        List<MemoryVector> memories = new ArrayList<>();
+        for (MemoryVector candidate : candidates) {
+            var key = new Key(candidate.getSourceType(), candidate.getSourceId());
+            var source = verified.get(key);
+            if (source == null || references.containsKey(key) || !source.content().contains(candidate.getContent())) continue;
+            if ("BILL".equals(key.type()) && !question.matches("(?i).*(账|花费|支出|收入|消费|金额|钱|bill|spent).*")) continue;
+            memories.add(candidate);
+            references.put(key, new AiChatResponse.Reference(key.type(), key.id(), candidate.getContent(), source.parentId(), source.date()));
+            if (memories.size() == TOP_K) break;
         }
-
+        if (memories.isEmpty()) return new AiChatResponse("没有找到可核实的记录，可以先更新记忆。", List.of());
         String answer = deepSeekService.generateAnswer(buildSystemPrompt(memories), question);
-        List<AiChatResponse.Reference> references = memories.stream()
-                .map(memory -> new AiChatResponse.Reference(memory.getSourceType(), memory.getSourceId(), memory.getContent()))
-                .toList();
-        return new AiChatResponse(answer, references);
+        // The user may have lost access or a source may have changed during model inference.
+        var latest = buildService.verified(space, userId);
+        if (references.keySet().stream().anyMatch(key -> !verified.get(key).equals(latest.get(key)))) {
+            return new AiChatResponse("记录已发生变化，请更新记忆后重试。", List.of());
+        }
+        return new AiChatResponse(answer, List.copyOf(references.values()));
     }
 
     private String buildSystemPrompt(List<MemoryVector> memories) {

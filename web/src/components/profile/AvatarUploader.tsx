@@ -67,7 +67,7 @@ export function AvatarUploader({ username, avatarUrl, onUploaded }: AvatarUpload
     <div className="avatar-uploader">
       {contextHolder}
       <Upload {...uploadProps}>
-        <button type="button" className="avatar-upload-trigger" disabled={uploading}>
+        <button type="button" className="avatar-upload-trigger" aria-label={t('profile.changeAvatar')} disabled={uploading}>
           <Avatar
             size={128}
             src={displayAvatarUrl}

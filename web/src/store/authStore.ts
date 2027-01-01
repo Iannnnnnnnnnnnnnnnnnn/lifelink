@@ -41,7 +41,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
   fetchCurrentUser: async () => {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     const response = await getCurrentUser();
+    if (!token || token !== localStorage.getItem(TOKEN_STORAGE_KEY)) return;
     set({
       user: response.data.data,
       isAuthenticated: true,

@@ -24,6 +24,9 @@ import com.lifelink.todo.entity.SpaceTodo;
 import com.lifelink.todo.mapper.SpaceTodoMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -56,14 +59,72 @@ public class MemoryBuildService {
     private final EmbeddingService embeddingService;
     private final ObjectMapper objectMapper;
 
+    private final JdbcTemplate jdbc;
+
+    public record Status(int sourceCount, int availableCount, LocalDateTime completedAt, boolean building) {}
+    record Key(String type, Long id) {}
+    record MemorySource(String sourceType, Long sourceId, String content, Long parentId, LocalDate date) {
+        Key key() { return new Key(sourceType, sourceId); }
+    }
+
+    // The transaction lock is released on commit or rollback, including server failures.
+    private boolean busy(Long space, Long user) {
+        return !Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))", Boolean.class, "memory:" + space + ":" + user));
+    }
+
+    private Map<Key, List<String>> indexed(Long space, Long user) {
+        Map<Key, List<String>> grouped = new HashMap<>();
+        jdbc.query("SELECT source_type, source_id, content FROM memory_vector WHERE space_id=? AND user_id=? ORDER BY id",
+                rs -> {
+                    var key = new Key(rs.getString(1), rs.getLong(2));
+                    grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(rs.getString(3));
+                }, space, user);
+        return grouped;
+    }
+
+    private boolean current(MemorySource source, Map<Key, List<String>> indexed) {
+        return split(source.content()).equals(indexed.get(source.key()));
+    }
+
+    Map<Key, MemorySource> verified(Long space, Long user) {
+        relationshipPermissionService.requireActiveRelationshipMember(space, user);
+        var indexed = indexed(space, user);
+        return collectSources(space).stream().filter(source -> current(source, indexed))
+                .collect(Collectors.toMap(MemorySource::key, source -> source));
+    }
+
+    public Status status(Long space, Long user) {
+        relationshipPermissionService.requireActiveRelationshipMember(space, user);
+        boolean building = busy(space, user);
+        var indexed = indexed(space, user);
+        var sources = collectSources(space);
+        LocalDateTime last = jdbc.queryForObject("""
+                SELECT coalesce((SELECT completed_at FROM memory_build_status WHERE space_id=? AND user_id=?),
+                                (SELECT max(created_time) FROM memory_vector WHERE space_id=? AND user_id=?))
+                """, LocalDateTime.class, space, user, space, user);
+        int available = (int) sources.stream().filter(source -> current(source, indexed)).count();
+        return new Status(sources.size(), available, last, building);
+    }
+
     @Transactional
     public MemoryBuildResponse build(Long spaceId, Long userId) {
         relationshipPermissionService.requireActiveRelationshipMember(spaceId, userId);
-        List<MemorySource> sources = collectSources(spaceId);
-        memoryVectorMapper.deleteByUserAndSpace(userId, spaceId);
+        if (busy(spaceId, userId)) throw new BusinessException(409, "Memory update in progress");
+        var indexed = indexed(spaceId, userId);
+        var sources = collectSources(spaceId).stream().collect(Collectors.toMap(
+                MemorySource::key, source -> source, (a, b) -> a, LinkedHashMap::new));
+        for (Key key : indexed.keySet()) {
+            var source = sources.get(key);
+            if (source == null || !current(source, indexed)) {
+                jdbc.update("DELETE FROM memory_vector WHERE space_id=? AND user_id=? AND source_type=? AND source_id=?",
+                        spaceId, userId, key.type(), key.id());
+            }
+        }
 
         int chunkCount = 0;
-        for (MemorySource source : sources) {
+        for (MemorySource source : sources.values()) {
+            if (current(source, indexed)) continue;
             for (String chunk : split(source.content())) {
                 MemoryVector memory = new MemoryVector();
                 memory.setUserId(userId);
@@ -77,6 +138,10 @@ public class MemoryBuildService {
                 chunkCount++;
             }
         }
+        jdbc.update("""
+                INSERT INTO memory_build_status (space_id,user_id,completed_at) VALUES (?,?,clock_timestamp())
+                ON CONFLICT (user_id,space_id) DO UPDATE SET completed_at=excluded.completed_at
+                """, spaceId, userId);
         return new MemoryBuildResponse(sources.size(), chunkCount);
     }
 
@@ -87,21 +152,21 @@ public class MemoryBuildService {
                 .eq(DailyPost::getStatus, "ACTIVE")
                 .orderByAsc(DailyPost::getCreatedAt));
         for (DailyPost post : posts) {
-            sources.add(new MemorySource("MOMENT", post.getId(), toMomentContent(post)));
+            sources.add(new MemorySource("MOMENT", post.getId(), toMomentContent(post), null, post.getCreatedAt().toLocalDate()));
         }
 
         for (Anniversary anniversary : anniversaryMapper.selectList(new LambdaQueryWrapper<Anniversary>()
                 .eq(Anniversary::getRelationshipId, spaceId)
                 .eq(Anniversary::getStatus, "ACTIVE")
                 .orderByAsc(Anniversary::getAnniversaryDate))) {
-            sources.add(new MemorySource("EVENT", anniversary.getId(), toEventContent(anniversary)));
+            sources.add(new MemorySource("EVENT", anniversary.getId(), toEventContent(anniversary), null, anniversary.getAnniversaryDate()));
         }
 
         for (SpaceTodo todo : spaceTodoMapper.selectList(new LambdaQueryWrapper<SpaceTodo>()
                 .eq(SpaceTodo::getRelationshipId, spaceId)
                 .ne(SpaceTodo::getStatus, "DELETED")
                 .orderByAsc(SpaceTodo::getCreatedAt))) {
-            sources.add(new MemorySource("TODO", todo.getId(), toTodoContent(todo)));
+            sources.add(new MemorySource("TODO", todo.getId(), toTodoContent(todo), null, null));
         }
 
         sources.addAll(collectBills(spaceId));
@@ -112,6 +177,7 @@ public class MemoryBuildService {
     private List<MemorySource> collectBills(Long spaceId) {
         List<AccountBook> books = accountBookMapper.selectList(new LambdaQueryWrapper<AccountBook>()
                 .eq(AccountBook::getRelationshipId, spaceId)
+                .eq(AccountBook::getType, "RELATIONSHIP")
                 .eq(AccountBook::getStatus, "ACTIVE"));
         if (books.isEmpty()) {
             return List.of();
@@ -124,7 +190,7 @@ public class MemoryBuildService {
                 .eq(Transaction::getStatus, "ACTIVE")
                 .orderByAsc(Transaction::getTransactionTime))) {
             String categoryName = categoryNames.computeIfAbsent(transaction.getCategoryId(), this::findCategoryName);
-            sources.add(new MemorySource("BILL", transaction.getId(), toBillContent(transaction, categoryName)));
+            sources.add(new MemorySource("BILL", transaction.getId(), toBillContent(transaction, categoryName), null, transaction.getTransactionTime().toLocalDate()));
         }
         return sources;
     }
@@ -139,7 +205,7 @@ public class MemoryBuildService {
                 .in(DailyPostComment::getDailyPostId, postIds)
                 .eq(DailyPostComment::getStatus, "ACTIVE")
                 .orderByAsc(DailyPostComment::getCreatedAt))) {
-            sources.add(new MemorySource("COMMENT", comment.getId(), toCommentContent(comment)));
+            sources.add(new MemorySource("COMMENT", comment.getId(), toCommentContent(comment), comment.getDailyPostId(), comment.getCreatedAt().toLocalDate()));
         }
         return sources;
     }
@@ -224,6 +290,4 @@ public class MemoryBuildService {
         return value == null ? "\u672a\u77e5\u65f6\u95f4" : value.format(DATE_TIME_FORMATTER);
     }
 
-    private record MemorySource(String sourceType, Long sourceId, String content) {
-    }
 }

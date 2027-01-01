@@ -10,7 +10,7 @@ export function PageLoading({ text, skeleton = true }: PageLoadingProps) {
   const { t } = useTranslation();
 
   return (
-    <Card className="state-card">
+    <Card className="state-card" role="status" aria-label={text || t('common.loading')}>
       {skeleton ? (
         <Skeleton active paragraph={{ rows: 5 }} />
       ) : (

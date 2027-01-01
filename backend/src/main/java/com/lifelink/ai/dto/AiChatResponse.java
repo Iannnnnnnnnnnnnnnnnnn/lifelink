@@ -22,5 +22,7 @@ public class AiChatResponse {
         private String sourceType;
         private Long sourceId;
         private String content;
+        private Long parentId;
+        private java.time.LocalDate date;
     }
 }

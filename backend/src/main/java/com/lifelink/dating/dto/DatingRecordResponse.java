@@ -15,6 +15,8 @@ public class DatingRecordResponse {
 
     private Long id;
     private Long relationshipId;
+    private Long dailyPostId;
+    private Long calendarEventId;
     private String relationshipName;
     private Integer sequenceNumber;
     private LocalDate datingDate;

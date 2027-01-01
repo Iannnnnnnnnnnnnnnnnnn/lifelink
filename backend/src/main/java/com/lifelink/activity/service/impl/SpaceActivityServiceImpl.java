@@ -1,7 +1,7 @@
 package com.lifelink.activity.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lifelink.common.RecordPage;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifelink.activity.dto.SpaceActivityResponse;
@@ -32,6 +32,7 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
     private final SpaceActivityMapper spaceActivityMapper;
     private final RelationshipMapper relationshipMapper;
     private final RelationshipPermissionService relationshipPermissionService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final UserMapper userMapper;
     private final ObjectMapper objectMapper;
 
@@ -57,7 +58,7 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
         requireActiveRelationship(relationshipId);
         LambdaQueryWrapper<SpaceActivity> wrapper = baseWrapper(activityType)
                 .eq(SpaceActivity::getRelationshipId, relationshipId)
-                .orderByDesc(SpaceActivity::getCreatedAt);
+                .orderByDesc(SpaceActivity::getCreatedAt).orderByDesc(SpaceActivity::getId);
         return toResponses(selectPage(wrapper, page, size));
     }
 
@@ -69,7 +70,7 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
         }
         LambdaQueryWrapper<SpaceActivity> wrapper = baseWrapper(activityType)
                 .in(SpaceActivity::getRelationshipId, relationshipIds)
-                .orderByDesc(SpaceActivity::getCreatedAt);
+                .orderByDesc(SpaceActivity::getCreatedAt).orderByDesc(SpaceActivity::getId);
         return toResponses(selectPage(wrapper, page, size));
     }
 
@@ -85,7 +86,7 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
     private List<SpaceActivity> selectPage(LambdaQueryWrapper<SpaceActivity> wrapper, Integer page, Integer size) {
         long current = page == null || page < 1 ? 1L : page.longValue();
         long pageSize = size == null || size < 1 ? 20L : Math.min(size.longValue(), 100L);
-        return spaceActivityMapper.selectPage(new Page<SpaceActivity>(current, pageSize), wrapper).getRecords();
+        return spaceActivityMapper.selectList(wrapper.last(RecordPage.limit(current, pageSize)));
     }
 
     private void requireActiveRelationship(Long relationshipId) {
@@ -111,6 +112,21 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
     private SpaceActivityResponse toResponse(SpaceActivity activity) {
         Relationship relationship = relationshipMapper.selectById(activity.getRelationshipId());
         User actor = userMapper.selectById(activity.getActorUserId());
+        String table = switch (String.valueOf(activity.getTargetType())) {
+            case "SPACE_TODO" -> "space_todos";
+            case "DAILY_POST" -> "daily_posts";
+            case "ANNIVERSARY" -> "anniversaries";
+            default -> null;
+        };
+        boolean gone = table != null && !Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM " + table + " WHERE id=? AND relationship_id=? AND status <> 'DELETED')",
+                Boolean.class, activity.getTargetId(), activity.getRelationshipId()));
+        if ("DAILY_POST_COMMENT".equals(activity.getTargetType())) {
+            gone = !Boolean.TRUE.equals(jdbc.queryForObject("""
+                    SELECT EXISTS (SELECT 1 FROM daily_post_comments c JOIN daily_posts p ON p.id=c.daily_post_id
+                    WHERE c.id=? AND c.status='ACTIVE' AND p.status='ACTIVE' AND p.relationship_id=?)
+                    """, Boolean.class, activity.getTargetId(), activity.getRelationshipId()));
+        }
         return new SpaceActivityResponse(
                 activity.getId(),
                 activity.getRelationshipId(),
@@ -121,9 +137,9 @@ public class SpaceActivityServiceImpl implements SpaceActivityService {
                 activity.getActivityType(),
                 activity.getTargetType(),
                 activity.getTargetId(),
-                activity.getTitle(),
-                activity.getContent(),
-                readMetadata(activity.getMetadata()),
+                gone ? "" : activity.getTitle(),
+                gone ? null : activity.getContent(),
+                gone ? Map.of("unavailable", true) : readMetadata(activity.getMetadata()),
                 activity.getCreatedAt()
         );
     }

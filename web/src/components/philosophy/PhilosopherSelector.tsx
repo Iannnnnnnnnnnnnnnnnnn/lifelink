@@ -16,6 +16,7 @@ export function PhilosopherSelector({ philosophers, value, onChange, placeholder
       value={value}
       onChange={onChange}
       maxCount={8}
+      aria-label={placeholder}
       placeholder={placeholder}
       optionLabelProp="label"
       options={philosophers.map((philosopher) => ({

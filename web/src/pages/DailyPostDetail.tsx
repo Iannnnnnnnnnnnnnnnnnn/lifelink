@@ -1,8 +1,9 @@
 import { DeleteOutlined, HeartFilled, HeartOutlined, MessageOutlined, SendOutlined } from '@ant-design/icons';
-import { Avatar, Button, Card, Descriptions, Form, Image, Input, List, message, Popconfirm, Space, Tag, Typography } from 'antd';
+import { Avatar, Button, Card, Descriptions, Form, Input, List, message, Popconfirm, Space, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { PhotoGrid } from '../components/PhotoGrid';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   commentDailyPost,
   DailyPostComment,
@@ -29,6 +30,8 @@ interface CommentFormValues {
 export function DailyPostDetail() {
   const { t, i18n } = useTranslation();
   const params = useParams();
+  const [search] = useSearchParams();
+  const commentId = Number(search.get('commentId'));
   const navigate = useNavigate();
   const postId = Number(params.id);
   const currentUser = useAuthStore((state) => state.user);
@@ -125,9 +128,16 @@ export function DailyPostDetail() {
     loadComments();
   }, [postId]);
 
+  useEffect(() => {
+    if (!commentId || !post || loadingComments) return;
+    const el = document.getElementById(`comment-${commentId}`);
+    if (el) el.scrollIntoView({ block: 'center' });
+    else messageApi.warning(t('review.gone'));
+  }, [commentId, post, comments, loadingComments]);
+
   if (loadingPost && !post) {
     return (
-      <Space direction="vertical" size={16} className="page-wide">
+      <Space direction="vertical" size={16} className="page-wide daily-feed">
         {contextHolder}
         <PageLoading />
       </Space>
@@ -136,9 +146,9 @@ export function DailyPostDetail() {
 
   if (pageError) {
     return (
-      <Space direction="vertical" size={16} className="page-wide">
+      <Space direction="vertical" size={16} className="page-wide daily-feed">
         {contextHolder}
-        <ErrorState type={pageError} onRetry={() => {
+        <ErrorState title={['403', '404'].includes(pageError) ? t('review.gone') : undefined} type={pageError} onRetry={() => {
           loadPost();
           loadComments();
         }} />
@@ -147,7 +157,7 @@ export function DailyPostDetail() {
   }
 
   return (
-    <Space direction="vertical" size={16} className="page-wide">
+    <Space direction="vertical" size={16} className="page-wide daily-feed">
       {contextHolder}
       <div className="page-heading">
         <div>
@@ -164,18 +174,7 @@ export function DailyPostDetail() {
       </div>
       <Card>
         <Typography.Paragraph className="daily-content">{post?.content || '-'}</Typography.Paragraph>
-        {post?.images && post.images.length > 0 && (
-          <Space direction="vertical" size={8}>
-            <Typography.Text strong>{t('daily.previewImage')}</Typography.Text>
-            <Image.PreviewGroup>
-              <Space wrap>
-                {post.images.map((image) => (
-                  <Image key={image.fileId} src={image.url} alt={image.originalName} width={140} height={140} style={{ objectFit: 'cover', borderRadius: 6 }} />
-                ))}
-              </Space>
-            </Image.PreviewGroup>
-          </Space>
-        )}
+        <PhotoGrid images={post?.images} />
         <div className="daily-interaction-bar">
           <Space className="daily-interaction-actions">
             <Button className={`daily-like-button ${post?.likedByMe ? 'liked' : ''}`} icon={post?.likedByMe ? <HeartFilled /> : <HeartOutlined />} loading={liking} onClick={handleToggleLike}>
@@ -212,6 +211,7 @@ export function DailyPostDetail() {
           locale={{ emptyText: <EmptyState title={t('empty.noComments')} description={t('dailyInteraction.commentEmpty')} /> }}
           renderItem={(comment) => (
             <List.Item
+              id={`comment-${comment.id}`} data-highlight={comment.id === commentId}
               className="daily-comment-item"
               actions={
                 comment.canDelete

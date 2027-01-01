@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useSyncExternalStore } from 'react';
+import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useRelationshipThemeStore } from './store/relationshipThemeStore';
 import ReactDOM from 'react-dom/client';
 import { ConfigProvider } from 'antd';
@@ -23,16 +23,19 @@ import './styles/timeline.css';
 import './styles/calendar.css';
 import './styles/cycle.css';
 import './styles/focus.css';
+import './styles/finance.css';
 import './styles/rewards.css';
 import './styles/philosophy.css';
 import './styles/animations.css';
 import './styles/stickers.css';
 import './styles/auth.css';
 import './styles/navigation.css';
-import './styles/responsive.css';
 import './styles/profile.css';
 import './styles/background.css';
 import './styles/notifications.css';
+import './styles/space-records.css';
+import './styles/responsive.css';
+import { silver, bloom } from './styles/design';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -45,47 +48,36 @@ function AppProviders() {
   const reduceMotion = useSyncExternalStore(subscribeMotion, () => reducedMotion.matches);
   const { i18n } = useTranslation();
   const isEnglish = i18n.resolvedLanguage === 'en-US';
-  const grayscale = useRelationshipThemeStore((state) => !state.hasCoupleRelationship);
+  const { hasCoupleRelationship, relationshipThemeLoaded, loadFailed } = useRelationshipThemeStore();
+  const previous = useRef<boolean | undefined>(undefined);
+  const palette = hasCoupleRelationship ? bloom : silver;
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = isEnglish ? 'en' : 'zh-CN';
+  }, [isEnglish]);
+
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.lang = isEnglish ? 'en' : 'zh-CN';
-    root.classList.toggle('theme-grayscale', grayscale);
-    root.classList.toggle('theme-colorful', !grayscale);
-  }, [grayscale, isEnglish]);
+    if (!relationshipThemeLoaded) previous.current = undefined;
+    // A failed refresh cannot establish a new baseline. Logout clears it.
+    const confirmed = relationshipThemeLoaded && !loadFailed;
+    const changed = confirmed && previous.current !== undefined && previous.current !== hasCoupleRelationship;
+    if (confirmed) previous.current = hasCoupleRelationship;
+    root.classList.toggle('theme-changing', changed && !reduceMotion);
+    root.classList.toggle('theme-grayscale', !hasCoupleRelationship);
+    root.classList.toggle('theme-colorful', hasCoupleRelationship);
+    if (!changed || reduceMotion) return;
+    const timer = window.setTimeout(() => root.classList.remove('theme-changing'), 1200);
+    return () => window.clearTimeout(timer);
+  }, [hasCoupleRelationship, relationshipThemeLoaded, loadFailed, reduceMotion]);
+
   dayjs.locale(isEnglish ? 'en' : 'zh-cn');
 
   return (
     <ConfigProvider
       locale={isEnglish ? enUS : zhCN}
       wave={{ disabled: true }}
-      theme={{
-        token: {
-          motion: !reduceMotion,
-          colorPrimary: grayscale ? '#42444b' : '#bb4149',
-          colorInfo: grayscale ? '#505256' : '#65539a',
-          colorSuccess: grayscale ? '#51565a' : '#307663',
-          colorWarning: grayscale ? '#5b5652' : '#a55b1b',
-          colorError: grayscale ? '#312e30' : '#b62b3e',
-          colorText: grayscale ? '#26272b' : '#332943',
-          colorTextSecondary: grayscale ? '#606167' : '#736578',
-          colorTextPlaceholder: grayscale ? '#75777c' : '#85798a',
-          colorBorder: grayscale ? '#c9cacf' : '#dfd2ce',
-          colorBorderSecondary: grayscale ? '#e2e2e3' : '#ece1da',
-          colorBgLayout: grayscale ? '#f1f1f2' : '#fcf7f0',
-          colorBgContainer: grayscale ? '#fff' : '#fffefa',
-          borderRadius: 9,
-          borderRadiusLG: 16,
-          borderRadiusSM: 6,
-          controlHeight: 38,
-          controlHeightLG: 46,
-          fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
-        },
-        components: {
-          Button: { fontWeight: 600, primaryShadow: 'none' },
-          Card: { headerHeight: 54, headerFontSize: 17 },
-          Table: { headerBg: grayscale ? '#f3f3f3' : '#fbf6f1' },
-        },
-      }}
+      theme={{ ...palette, token: { ...palette.token, motion: !reduceMotion } }}
     >
       <RouterProvider router={router} />
     </ConfigProvider>

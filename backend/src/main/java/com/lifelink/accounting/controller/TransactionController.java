@@ -36,6 +36,8 @@ public class TransactionController {
 
     @GetMapping
     public Result<List<TransactionResponse>> listTransactions(@RequestParam(required = false) Long accountBookId,
+                                                              @RequestParam(required = false) String scope,
+                                                              jakarta.servlet.http.HttpServletResponse response,
                                                               @RequestParam(required = false) Long relationshipId,
                                                               @RequestParam(required = false) String type,
                                                               @RequestParam(required = false) String startDate,
@@ -43,7 +45,15 @@ public class TransactionController {
                                                               @RequestParam(defaultValue = "1") Integer page,
                                                               @RequestParam(defaultValue = "20") Integer size,
                                                               @AuthenticationPrincipal LoginUser loginUser) {
-        return Result.success(accountingService.listTransactions(accountBookId, relationshipId, type, startDate, endDate, page, size, loginUser.getId()));
+        var result = accountingService.listTransactions(accountBookId, relationshipId, type, startDate, endDate, page, size, loginUser.getId(), scope);
+        response.setHeader("X-Total-Count", Long.toString(result.total()));
+        return Result.success(result.records());
+    }
+
+    @GetMapping("/{id}")
+    public Result<TransactionResponse> detail(@PathVariable Long id, @RequestParam Long spaceId,
+                                               @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.success(accountingService.getSpaceTransaction(id, spaceId, loginUser.getId()));
     }
 
     @PutMapping("/{id}")

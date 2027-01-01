@@ -1,7 +1,7 @@
 package com.lifelink.notification.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lifelink.common.RecordPage;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifelink.common.BusinessException;
@@ -62,6 +62,15 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    public List<String> listTypes(Long userId) {
+        return notificationMapper.selectList(new LambdaQueryWrapper<Notification>()
+                        .select(Notification::getNotificationType)
+                        .eq(Notification::getReceiverUserId, userId).eq(Notification::getStatus, ACTIVE_STATUS)
+                        .groupBy(Notification::getNotificationType).orderByAsc(Notification::getNotificationType))
+                .stream().map(Notification::getNotificationType).toList();
+    }
+
+    @Override
     public List<NotificationResponse> listMyNotifications(String readStatus, String notificationType, Integer page, Integer size, Long userId) {
         LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getReceiverUserId, userId)
@@ -72,10 +81,10 @@ public class NotificationServiceImpl implements NotificationService {
         if (StringUtils.hasText(notificationType)) {
             wrapper.eq(Notification::getNotificationType, notificationType);
         }
-        wrapper.orderByDesc(Notification::getCreatedAt);
+        wrapper.orderByDesc(Notification::getCreatedAt).orderByDesc(Notification::getId);
         long current = page == null || page < 1 ? 1L : page.longValue();
         long pageSize = size == null || size < 1 ? 20L : Math.min(size.longValue(), 100L);
-        List<Notification> records = notificationMapper.selectPage(new Page<Notification>(current, pageSize), wrapper).getRecords();
+        List<Notification> records = notificationMapper.selectList(wrapper.last(RecordPage.limit(current, pageSize)));
         List<NotificationResponse> responses = new ArrayList<NotificationResponse>();
         for (Notification notification : records) {
             responses.add(toResponse(notification));
